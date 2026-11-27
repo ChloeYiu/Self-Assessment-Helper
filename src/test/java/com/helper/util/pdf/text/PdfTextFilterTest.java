@@ -1,4 +1,4 @@
-package com.helper.util.pdf;
+package com.helper.util.pdf.text;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;

@@ -1,4 +1,4 @@
-package com.helper.util.pdf;
+package com.helper.util.pdf.text;
 
 /**
  * Source position for text extracted from a PDF.

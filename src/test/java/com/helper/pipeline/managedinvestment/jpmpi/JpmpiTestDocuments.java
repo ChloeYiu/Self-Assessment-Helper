@@ -1,8 +1,8 @@
 package com.helper.pipeline.managedinvestment.jpmpi;
 
-import com.helper.util.pdf.PdfTextDocument;
-import com.helper.util.pdf.PdfTextLine;
-import com.helper.util.pdf.PdfTextLocation;
+import com.helper.util.pdf.text.PdfTextDocument;
+import com.helper.util.pdf.text.PdfTextLine;
+import com.helper.util.pdf.text.PdfTextLocation;
 import com.helper.util.pdf.Pdf;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
