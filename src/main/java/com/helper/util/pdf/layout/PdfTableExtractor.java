@@ -55,14 +55,16 @@ public final class PdfTableExtractor {
     ) {
         List<PdfTextBox> boxes = layout.textBoxes().stream()
                 .filter(definition.region()::contains)
-                .sorted(Comparator.comparing(PdfTextBox::top).thenComparing(PdfTextBox::left))
+                .sorted(Comparator.comparing(PdfTextBox::pageNumber)
+                        .thenComparing(PdfTextBox::top)
+                        .thenComparing(PdfTextBox::left))
                 .toList();
         List<List<PdfTextBox>> rowBoxes = new ArrayList<>();
         for (PdfTextBox box : boxes) {
-            if (rowBoxes.isEmpty() || !belongsToLastRow(box, rowBoxes.getLast(), definition.rowTolerance())) {
+            if (rowBoxes.isEmpty() || !belongsToLastRow(box, rowBoxes.get(rowBoxes.size() - 1), definition.rowTolerance())) {
                 rowBoxes.add(new ArrayList<>());
             }
-            rowBoxes.getLast().add(box);
+            rowBoxes.get(rowBoxes.size() - 1).add(box);
         }
         return rowBoxes.stream().map(boxesInRow -> extractRow(boxesInRow, definition)).toList();
     }
@@ -72,7 +74,7 @@ public final class PdfTableExtractor {
             List<PdfTextBox> lastRow,
             float rowTolerance
     ) {
-        float rowTop = lastRow.getFirst().top();
+        float rowTop = lastRow.get(0).top();
         return Math.abs(box.top() - rowTop) <= rowTolerance;
     }
 
@@ -84,7 +86,7 @@ public final class PdfTableExtractor {
         for (PdfTextBox box : boxes) {
             List<PdfTableColumnDefinition> matches = matchingColumns(box, definition);
             if (matches.size() == 1) {
-                PdfTableColumnDefinition column = matches.getFirst();
+                PdfTableColumnDefinition column = matches.get(0);
                 append(values, column.name(), box.text());
                 activeTextColumn = column.bodyAnchor() == PdfBodyAnchor.LEFT ? column : null;
             } else if (matches.size() > 1) {

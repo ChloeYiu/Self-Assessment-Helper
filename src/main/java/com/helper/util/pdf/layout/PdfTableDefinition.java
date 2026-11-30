@@ -31,22 +31,34 @@ public record PdfTableDefinition(
         }
     }
 
-    /** A vertical table area on one PDF page, using direction-adjusted PDF coordinates. */
-    public record Region(int pageNumber, float top, float bottom) {
+    /** Selected vertical areas of a table, using direction-adjusted PDF coordinates. */
+    public record Region(List<PageBounds> pageBounds) {
         public Region {
-            if (pageNumber < 1) {
-                throw new IllegalArgumentException("pageNumber must be positive");
-            }
-            if (top > bottom) {
-                throw new IllegalArgumentException("table region bounds must be ordered");
-            }
+            pageBounds = List.copyOf(Objects.requireNonNull(pageBounds, "pageBounds"));
+            if (pageBounds.isEmpty()) throw new IllegalArgumentException("pageBounds must not be empty");
         }
 
-        /** Returns whether a text box is fully inside this region. */
+        public Region(int pageNumber, float top, float bottom) {
+            this(List.of(new PageBounds(pageNumber, top, bottom)));
+        }
+
+        /** Returns whether a text box is fully inside one selected page area. */
         public boolean contains(PdfTextBox textBox) {
-            return textBox.pageNumber() == pageNumber
-                    && textBox.top() >= top
-                    && textBox.bottom() <= bottom;
+            return pageBounds.stream().anyMatch(bounds -> bounds.contains(textBox));
+        }
+
+        /** One selected vertical area on one PDF page. */
+        public record PageBounds(int pageNumber, float top, float bottom) {
+            public PageBounds {
+                if (pageNumber < 1) throw new IllegalArgumentException("pageNumber must be positive");
+                if (top > bottom) throw new IllegalArgumentException("table region bounds must be ordered");
+            }
+
+            private boolean contains(PdfTextBox textBox) {
+                return textBox.pageNumber() == pageNumber
+                        && textBox.top() >= top
+                        && textBox.bottom() <= bottom;
+            }
         }
     }
 }
