@@ -24,7 +24,7 @@ final class CitiTestPdfs {
             PDPage page = new PDPage();
             document.addPage(page);
             try (PDPageContentStream content = new PDPageContentStream(document, page)) {
-                drawInterestBoosterTable(content);
+                drawInterestBoosterTable(content, true);
                 text(content, "Time Deposit 94570760", 45, 600);
                 text(content, "Transaction Activities", 45, 580);
                 text(content, "HKD", 45, 560);
@@ -52,14 +52,17 @@ final class CitiTestPdfs {
             PDPage page = new PDPage();
             document.addPage(page);
             try (PDPageContentStream content = new PDPageContentStream(document, page)) {
-                drawInterestBoosterTable(content);
+                drawInterestBoosterTable(content, false);
             }
             document.save(output);
             return new Pdf(output.toByteArray(), fileName);
         }
     }
 
-    private static void drawInterestBoosterTable(PDPageContentStream content) throws IOException {
+    private static void drawInterestBoosterTable(
+            PDPageContentStream content,
+            boolean includeTimeDepositTransfer
+    ) throws IOException {
         text(content, "Citi Interest Booster 51948230 HKD", 45, 720);
         text(content, "Transaction Activities", 45, 700);
         text(content, "09/30/25", 45, 680);
@@ -73,6 +76,11 @@ final class CitiTestPdfs {
         text(content, "BIMY62510020044910", 258, 660);
         rightText(content, "0.02", 463, 660);
         rightText(content, "95.99", 543, 660);
+        if (includeTimeDepositTransfer) {
+            text(content, "10/02/25", 45, 640);
+            text(content, "10/02/25", 96, 640);
+            text(content, "0094570760RGPL000002", 145, 640);
+        }
     }
 
     private static Pdf pdf(String fileName, List<String> lines) throws IOException {

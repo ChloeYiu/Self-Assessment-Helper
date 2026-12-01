@@ -12,9 +12,9 @@
 
 ## 3. Savings fact extraction and source import
 
-- [x] 3.1 Implement Interest Booster extraction for recognised Interest Booster rows whose description contains the word `Interest`; verified `CitiSavingsExtractorFlow` across the supplied Citi statement set returns 21 dated interest rows, all labelled `INTEREST_BOOSTER`.
-- [x] 3.2 Implement time-deposit extraction from the literal `Interest` column in recognised maturity/redemption rows; verified `CitiSavingsExtractorFlow` maps the supplied October 2025 deposit `000002` to `2025-10-02`, HKD `4743.71`, and `FIXED_DEPOSIT` by matching its deposit number to the related Interest Booster transfer date.
-- [x] 3.3 Implement `CitiSavingsSourceResult` and mapper-issue propagation; verified `CitiSavingsExtractorFlow` retains valid October interest rows and separately retains an unreadable PDF's `STATEMENT_UNREADABLE` `ERROR` issue in its source result.
+- [x] 3.1 Implement Interest Booster extraction for recognised Interest Booster rows whose description contains the word `Interest`; `CitiSavingsExtractorTest` verifies two dated, currency-aware Interest Booster rows.
+- [x] 3.2 Implement time-deposit extraction from the literal `Interest` column in recognised maturity/redemption rows; `CitiSavingsExtractorTest` verifies the supplied October 2025 deposit `000002` maps to `2025-10-02`, HKD `4743.71`, and `FIXED_DEPOSIT` by matching its deposit number to the related Interest Booster transfer date.
+- [x] 3.3 Implement `CitiSavingsSourceResult` and mapper-issue propagation; `CitiStatementImporterTest` verifies valid facts are packaged and an unreadable PDF's `STATEMENT_UNREADABLE` `ERROR` issue is retained.
 
 ## 4. Savings result assembly
 
