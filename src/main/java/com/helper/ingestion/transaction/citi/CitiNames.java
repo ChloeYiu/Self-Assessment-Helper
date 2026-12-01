@@ -16,8 +16,21 @@ public final class CitiNames {
         public static final String TRANSACTION_ACTIVITIES = "Transaction Activities";
         public static final String INTEREST_BOOSTER = "Citi Interest Booster Transaction Activities";
         public static final String TIME_DEPOSIT = "Citi Time Deposit Transaction Activities";
+        public static final String SAVINGS_INTEREST = "Citi Savings Interest";
 
         private Tables() {
+        }
+    }
+
+    /** Provider-neutral columns for Citi interest facts selected from transaction tables. */
+    public static final class SavingsInterestColumns {
+        public static final String CREDIT_DATE = "creditDate";
+        public static final String AMOUNT = "amount";
+        public static final String CURRENCY_CODE = "currencyCode";
+        public static final String INTEREST_TYPE = "interestType";
+        public static final List<String> ALL = List.of(CREDIT_DATE, AMOUNT, CURRENCY_CODE, INTEREST_TYPE);
+
+        private SavingsInterestColumns() {
         }
     }
 

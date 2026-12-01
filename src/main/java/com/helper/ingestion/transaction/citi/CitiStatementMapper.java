@@ -1,5 +1,6 @@
 package com.helper.ingestion.transaction.citi;
 
+import com.helper.config.CurrencyCode;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
 import com.helper.util.pdf.Pdf;
@@ -25,7 +26,7 @@ public final class CitiStatementMapper {
     private static final float ROW_TOLERANCE = 3;
     private static final float ANCHOR_TOLERANCE = 15;
     private static final Pattern INTEREST_BOOSTER_ACCOUNT = Pattern.compile(
-            "^Citi Interest Booster\\s+(?<account>\\d+)\\s+HKD(?:\\s+.*)?$");
+            "^Citi Interest Booster\\s+(?<account>\\d+)\\s+(?<currency>[A-Z]{3})(?:\\s+.*)?$");
     private static final Pattern TIME_DEPOSIT_ACCOUNT = Pattern.compile(
             "^Time Deposit\\s+(?<account>\\d+).*$");
     private static final Pattern DATE = Pattern.compile("\\d{2}/\\d{2}/\\d{2}");
@@ -65,7 +66,8 @@ public final class CitiStatementMapper {
                     bounds.get().tableLayout(layout.sourceName(), section.tableType()),
                     CitiTableLayouts.forType(section.tableType()).definition(
                             bounds.get().region(), ANCHOR_TOLERANCE, ROW_TOLERANCE));
-            tables.add(new CitiTransactionTable(extracted.table(), source, section.accountReference()));
+            tables.add(new CitiTransactionTable(
+                    extracted.table(), source, section.accountReference(), section.currencyCode()));
             if (!extracted.issueCodes().isEmpty()) {
                 issues.add(layoutIssue(source, section));
             }
@@ -125,11 +127,15 @@ public final class CitiStatementMapper {
     private static Optional<AccountSection> accountSection(String text) {
         Matcher interest = INTEREST_BOOSTER_ACCOUNT.matcher(text);
         if (interest.matches()) {
-            return Optional.of(new AccountSection(interest.group("account"), CitiTableLayouts.Type.INTEREST_BOOSTER));
+            return Optional.of(new AccountSection(
+                    interest.group("account"),
+                    CurrencyCode.parse(interest.group("currency"), "Citi Interest Booster"),
+                    CitiTableLayouts.Type.INTEREST_BOOSTER));
         }
         Matcher deposit = TIME_DEPOSIT_ACCOUNT.matcher(text);
         if (deposit.matches()) {
-            return Optional.of(new AccountSection(deposit.group("account"), CitiTableLayouts.Type.TIME_DEPOSIT));
+            return Optional.of(new AccountSection(
+                    deposit.group("account"), null, CitiTableLayouts.Type.TIME_DEPOSIT));
         }
         return Optional.empty();
     }
@@ -150,19 +156,30 @@ public final class CitiStatementMapper {
 
     private record AccountSection(
             String accountReference,
+            CurrencyCode currencyCode,
             CitiTableLayouts.Type tableType
     ) {
         private static AccountSection none() {
-            return new AccountSection("", null);
+            return new AccountSection("", null, null);
         }
     }
 
     private static boolean isPrimaryRow(VisualRow row, CitiTableLayouts.Type tableType) {
         return switch (tableType) {
             case INTEREST_BOOSTER -> row.hasDateAt(45) && row.hasDateAt(96);
-            case TIME_DEPOSIT -> row.textAt(45).filter("HKD"::equals).isPresent()
+            case TIME_DEPOSIT -> row.textAt(45).filter(CitiStatementMapper::isSupportedCurrency)
+                    .isPresent()
                     && row.hasDateAt(145);
         };
+    }
+
+    private static boolean isSupportedCurrency(String value) {
+        try {
+            CurrencyCode.parse(value, "Citi Time Deposit");
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private static boolean isContinuationRow(VisualRow row, CitiTableLayouts.Type tableType) {

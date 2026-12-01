@@ -3,6 +3,7 @@ package com.helper.ingestion.transaction.citi;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.helper.config.CurrencyCode;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
 import com.helper.util.pdf.Pdf;
@@ -21,6 +22,7 @@ public class CitiStatementMapperTest {
         CitiTransactionTable transactionTable = result.transactionTables().get(0);
         TabularTable table = transactionTable.getTable();
         assertEquals("51948230", transactionTable.getAccountReference());
+        assertEquals(CurrencyCode.HKD, transactionTable.getCurrencyCode().orElseThrow());
         assertEquals("citi-interest-booster.pdf", transactionTable.getSourcePdf().getFileName());
         assertEquals(CitiNames.Tables.INTEREST_BOOSTER, table.getName().orElseThrow());
         assertEquals(CitiNames.InterestBoosterColumns.ALL, table.getColumns().stream()
