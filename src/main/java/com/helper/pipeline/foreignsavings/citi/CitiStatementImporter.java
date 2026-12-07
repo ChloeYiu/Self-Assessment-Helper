@@ -1,4 +1,4 @@
-package com.helper.pipeline.savings.citi;
+package com.helper.pipeline.foreignsavings.citi;
 
 import com.helper.ingestion.transaction.citi.CitiSavingsExtractor;
 import com.helper.ingestion.transaction.citi.CitiStatementMappingResult;
@@ -21,9 +21,9 @@ public final class CitiStatementImporter {
      * Packages extracted Citi savings rows and mapper issues without applying tax-year or FX
      * logic.
      */
-    public CitiSavingsSourceResult importSource(CitiStatementMappingResult mappingResult) {
+    public CitiForeignSavingsSourceResult importSource(CitiStatementMappingResult mappingResult) {
         CitiStatementMappingResult result = Objects.requireNonNull(mappingResult, "mappingResult");
-        return new CitiSavingsSourceResult(
+        return new CitiForeignSavingsSourceResult(
                 savingsExtractor.extract(result.transactionTables()),
                 result.issues());
     }

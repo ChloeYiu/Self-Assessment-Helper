@@ -5,8 +5,8 @@ import static org.junit.Assert.assertTrue;
 
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
-import com.helper.pipeline.savings.citi.CitiSavingsSourceResult;
-import com.helper.pipeline.savings.citi.CitiStatementImporter;
+import com.helper.pipeline.foreignsavings.citi.CitiForeignSavingsSourceResult;
+import com.helper.pipeline.foreignsavings.citi.CitiStatementImporter;
 import com.helper.util.pdf.Pdf;
 import java.nio.charset.StandardCharsets;
 import org.junit.Test;
@@ -17,7 +17,7 @@ public class CitiStatementImporterTest {
         CitiStatementMappingResult mappingResult = new CitiStatementMapper().mapPdf(
                 new Pdf("not-a-pdf".getBytes(StandardCharsets.UTF_8), "broken.pdf"));
 
-        CitiSavingsSourceResult result = new CitiStatementImporter().importSource(mappingResult);
+        CitiForeignSavingsSourceResult result = new CitiStatementImporter().importSource(mappingResult);
 
         assertTrue(result.savingsInterestTable().getTable().getRows().isEmpty());
         assertEquals(1, result.issues().size());
@@ -31,7 +31,7 @@ public class CitiStatementImporterTest {
         CitiStatementMappingResult mappingResult = new CitiStatementMapper().mapPdf(
                 CitiTestPdfs.interestBoosterPdf());
 
-        CitiSavingsSourceResult result = new CitiStatementImporter().importSource(mappingResult);
+        CitiForeignSavingsSourceResult result = new CitiStatementImporter().importSource(mappingResult);
 
         assertEquals(2, result.savingsInterestTable().getTable().getRows().size());
     }

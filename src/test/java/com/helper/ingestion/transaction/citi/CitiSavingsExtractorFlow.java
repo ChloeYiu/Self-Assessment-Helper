@@ -1,8 +1,8 @@
 package com.helper.ingestion.transaction.citi;
 
 import com.helper.issue.Issue;
-import com.helper.pipeline.savings.citi.CitiSavingsSourceResult;
-import com.helper.pipeline.savings.citi.CitiStatementImporter;
+import com.helper.pipeline.foreignsavings.citi.CitiForeignSavingsSourceResult;
+import com.helper.pipeline.foreignsavings.citi.CitiStatementImporter;
 import com.helper.util.pdf.Pdf;
 import com.helper.util.table.TabularTable;
 import java.nio.file.Files;
@@ -19,7 +19,7 @@ public final class CitiSavingsExtractorFlow {
     public static void main(String[] args) throws Exception {
         CitiStatementMapper mapper = new CitiStatementMapper();
         CitiStatementImporter importer = new CitiStatementImporter();
-        List<CitiSavingsSourceResult> sourceResults = new java.util.ArrayList<>();
+        List<CitiForeignSavingsSourceResult> sourceResults = new java.util.ArrayList<>();
 
         for (Path statementPath : statementPaths(args)) {
             sourceResults.add(importer.importSource(mapper.mapPdf(new Pdf(statementPath))));
@@ -39,7 +39,7 @@ public final class CitiSavingsExtractorFlow {
         }
     }
 
-    private static void printResult(CitiSavingsSourceResult sourceResult) {
+    private static void printResult(CitiForeignSavingsSourceResult sourceResult) {
         TabularTable interestTable = sourceResult.savingsInterestTable().getTable();
         System.out.println("interestRows=" + interestTable.getRows().size());
         interestTable.getRows().forEach(row -> System.out.println("row=" + row.getCells().stream()
