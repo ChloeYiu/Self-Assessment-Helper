@@ -20,7 +20,7 @@ public class PdfLayoutExtractorTest {
 
         assertEquals("layout-sample.pdf", layout.sourceName());
         assertEquals(1, layout.textBoxes().size());
-        PdfTextBox textBox = layout.textBoxes().getFirst();
+        PdfTextBox textBox = layout.textBoxes().get(0);
         assertEquals(1, textBox.pageNumber());
         assertEquals("Interest Credit", textBox.text());
         assertTrue(textBox.left() > 0);

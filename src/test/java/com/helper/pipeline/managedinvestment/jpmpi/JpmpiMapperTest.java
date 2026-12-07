@@ -31,7 +31,7 @@ public class JpmpiMapperTest {
 
         assertTrue(result.reportedAmounts().isEmpty());
         assertEquals(1, result.issues().size());
-        Issue issue = result.issues().getFirst();
+        Issue issue = result.issues().get(0);
         assertEquals(JpmpiIssueCode.SOURCE_TOTALS_UNAVAILABLE, issue.getCode());
         assertEquals(IssueSeverity.ERROR, issue.getSeverity());
         assertEquals("jpmpi-source", issue.getSource());

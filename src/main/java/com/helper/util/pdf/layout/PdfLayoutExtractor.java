@@ -63,7 +63,7 @@ public final class PdfLayoutExtractor {
     }
 
     private static PdfTextBox toTextBox(int pageNumber, String text, List<TextPosition> positions) {
-        TextPosition firstPosition = positions.getFirst();
+        TextPosition firstPosition = positions.get(0);
         float left = firstPosition.getXDirAdj();
         float top = firstPosition.getYDirAdj();
         float right = firstPosition.getXDirAdj() + firstPosition.getWidthDirAdj();
