@@ -1,8 +1,8 @@
 # Tasks
 
-## 1. Savings pipeline contracts
+## 1. Foreign-savings pipeline contracts
 
-- [x] 1.1 Scaffold the savings pipeline input, source-result contract, pipeline result, result assembler, and pipeline classes with signatures and Javadoc only; verified `mvn -q -DskipTests compile` succeeds.
+- [x] 1.1 Scaffold the foreign-savings pipeline input, source-result contract, pipeline result, result assembler, and pipeline classes with signatures and Javadoc only; verified `mvn -q -DskipTests compile` succeeds.
 - [x] 1.2 Scaffold the Citi transaction-table, savings-table, mapper, extractor, importer, and Citi source-result boundaries with signatures and Javadoc only; verified `mvn -q -DskipTests compile` succeeds.
 
 ## 2. Citi document mapping
@@ -14,9 +14,9 @@
 
 - [x] 3.1 Implement Interest Booster extraction for recognised Interest Booster rows whose description contains the word `Interest`; `CitiSavingsExtractorTest` verifies two dated, currency-aware Interest Booster rows.
 - [x] 3.2 Implement time-deposit extraction from the literal `Interest` column in recognised maturity/redemption rows; `CitiSavingsExtractorTest` verifies the supplied October 2025 deposit `000002` maps to `2025-10-02`, HKD `4743.71`, and `FIXED_DEPOSIT` by matching its deposit number to the related Interest Booster transfer date.
-- [x] 3.3 Implement `CitiSavingsSourceResult` and mapper-issue propagation; `CitiStatementImporterTest` verifies valid facts are packaged and an unreadable PDF's `STATEMENT_UNREADABLE` `ERROR` issue is retained.
+- [x] 3.3 Implement `CitiForeignSavingsSourceResult` and mapper-issue propagation; `CitiStatementImporterTest` verifies valid facts are packaged and an unreadable PDF's `STATEMENT_UNREADABLE` `ERROR` issue is retained.
 
-## 4. Savings result assembly
+## 4. Foreign-savings result assembly
 
-- [ ] 4.1 Implement `SavingsResultAssembler` to apply tax-year filtering, duplicate and coverage validation, and existing FX wiring; verify a 2025/26 local flow reports the foreign-savings contribution and review issues.
-- [ ] 4.2 Register the savings pipeline and route its pipeline result through the existing tax-calculation assembly; verify the tax-calculation flow can select savings when its registry input is supplied.
+- [x] 4.1 Rename the scaffolded generic savings contracts to foreign-savings contracts, then implement `ForeignSavingsResultAssembler` to apply tax-year filtering and existing FX wiring. Verified `TaxCalculatorFlow 2025` reports `FOREIGN_SAVINGS grossIncome=576.68` with no Citi issues. Duplicate-document and monthly-coverage validation are deferred until source results carry statement-period metadata.
+- [x] 4.2 Register `FOREIGN_SAVINGS` and route its pipeline result through the existing tax-calculation assembly; reserve `UK_SAVINGS` for its later dedicated pipeline. Verified `TaxCalculatorFlow 2025` loads the Citi PDFs through the registry and completes the foreign-savings result.

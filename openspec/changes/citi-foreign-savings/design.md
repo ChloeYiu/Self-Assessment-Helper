@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md). The repository already contains 13 Citi Interest Booster statements from April 2025 to April 2026. They are two-page PDF statements. Interest Booster credits have descriptions containing the word `Interest`. The April and October 2025 statements also evidence one HKD time deposit's terms and normal redemption. The existing `CitiPdfExtractor` and `CitiMapper` are empty legacy shells. `ForeignSaving` already aggregates dated foreign amounts by tax-year period and converts them with the run's HMRC FX documents, but no pipeline supplies it with Citi facts.
+See [proposal.md](proposal.md). The repository already contains 13 Citi Interest Booster statements from April 2025 to April 2026. They are two-page PDF statements. Interest Booster credits have descriptions containing the word `Interest`. The April and October 2025 statements also evidence one HKD time deposit's terms and normal redemption. The existing `CitiPdfExtractor` and `CitiMapper` are empty legacy shells. `ForeignSaving` already aggregates dated foreign-account amounts by tax-year period; non-GBP amounts use the run's HMRC FX documents, but no pipeline supplies it with Citi facts.
 
 ## Goals / Non-Goals
 
@@ -22,11 +22,13 @@ See [proposal.md](proposal.md). The repository already contains 13 Citi Interest
 
 ## Decisions
 
-### D001 - Use a generic savings pipeline with Citi as its first source
+### D001 - Split foreign and UK savings into separate top-level pipelines
 
-`TaxPipelineType` gains `SAVINGS`. Its registry-bound `SavingsPipeline` accepts a `SavingsPipelineInput` containing adapter-created Citi `Pdf` values and coordinates the Citi importer. `SavingsResultAssembler` receives a list of provider-neutral `SavingsSourceResult` values and returns `SavingsPipelineResult`, which `IncomeAssembler` adds to `ForeignSavingsIncome`. The initial input deliberately names the Citi documents because only Citi is supported; later providers can extend the input or be routed through a provider map once a second savings importer exists.
+`TaxPipelineType` gains `FOREIGN_SAVINGS` and `UK_SAVINGS`. Its registry-bound `ForeignSavingsPipeline` accepts a `ForeignSavingsPipelineInput` containing adapter-created Citi `Pdf` values and coordinates the Citi importer. `ForeignSavingsResultAssembler` receives a list of provider-neutral `ForeignSavingsSourceResult` values and returns `ForeignSavingsPipelineResult`, which `IncomeAssembler` adds to `ForeignSavingsIncome`. A future `UkSavingsPipeline` will independently build `UkSavingsIncome` from UK-bank sources.
 
-**Alternative considered:** make `CitiSavingsPipeline` a top-level tax pipeline. This would make the application selection provider-specific and require a different top-level pipeline for each bank.
+The pipeline is chosen from the provider/account's location, not the account currency. Citi HK interest remains foreign savings when it is denominated in GBP; it then needs no FX conversion. The initial input deliberately names the Citi documents because only Citi is supported; later foreign providers can extend the input or be routed through a provider map once a second foreign-savings importer exists.
+
+**Alternative considered:** make `CitiSavingsPipeline` a top-level tax pipeline. This would make the application selection provider-specific and require a different top-level pipeline for each foreign bank.
 
 ### D002 - Map selected Transaction History tables from PDF layout evidence
 
@@ -40,19 +42,21 @@ The table can continue to the next PDF page. When the next page has the same acc
 
 For HSBC, a column's target position comes from the matching extracted header's declared edge: for example, the left edge of `Transaction Details` and the right edge of `Deposit`. For Citi, the PDF does not expose Transaction Activities column headers as text or reliable vector rules, so its table definition supplies its known target x positions. The same generic extractor therefore works for both sources without embedding Citi or HSBC tax semantics. A long left-attached description may extend into later visual space because only its left edge must match; subsequent same-row text fragments belong to that description until the next declared column anchor. The mapper applies provider-declared continuation rules afterwards; for example, a no-date HSBC description continuation joins the preceding dated row.
 
-`CitiTransactionTable` retains the complete Transaction History table and its source headings. `CitiSavingsInterestTable` has a defined savings schema: credit date, amount, currency code, and product type (`INTEREST_BOOSTER` or `FIXED_DEPOSIT`). An Interest Booster transaction whose description contains the whole word `Interest` produces `INTEREST_BOOSTER`. An Interest Booster's currency comes from its account heading; a time deposit's currency comes from its literal `C.C.Y` column. For an Interest Booster row, the amount comes directly from the selected transaction. For a time-deposit row, the extractor reads the literal `Interest` column. `CitiStatementImporter` packages that extracted table with all mapper issues; no separate raw-source evidence is retained in the Citi source result. `SavingsPipeline` filters its rows to the requested tax year, groups accepted amounts by currency and `TaxYearPeriod`, and builds the existing `ForeignSaving` sources with the existing run FX data.
+`CitiTransactionTable` retains the complete Transaction History table and its source headings. `CitiSavingsInterestTable` has a defined savings schema: credit date, amount, currency code, and product type (`INTEREST_BOOSTER` or `FIXED_DEPOSIT`). An Interest Booster transaction whose description contains the whole word `Interest` produces `INTEREST_BOOSTER`. An Interest Booster's currency comes from its account heading; a time deposit's currency comes from its literal `C.C.Y` column. For an Interest Booster row, the amount comes directly from the selected transaction. For a time-deposit row, the extractor reads the literal `Interest` column. The account/provider location classifies every Citi fact as foreign savings; currency only determines whether an FX conversion is required. `CitiStatementImporter` packages that extracted table with all mapper issues; no separate raw-source evidence is retained in the Citi source result. `ForeignSavingsPipeline` filters its rows to the requested tax year, groups accepted amounts by currency and `TaxYearPeriod`, and builds the existing `ForeignSaving` sources with the existing run FX data. A GBP Citi credit remains foreign savings but enters the result at a 1:1 GBP value.
 
 **Alternative considered:** parse flat extracted text with Citi-specific regular expressions. That loses the individual amount columns and cannot safely handle long descriptions that extend across a visually adjacent column. A layout-backed table is now justified because the same pattern applies to both Citi and HSBC statements.
 
-### D003 - Validate source coverage before treating the contribution as complete
+### D003 - Defer statement-coverage validation until source metadata is available
 
-The importer identifies an Interest Booster statement by its account reference and statement start/end dates. `SavingsPipeline` rejects duplicate identity and checks that the selected monthly periods cover 6 April 2025 through 5 April 2026 for the initial run. A time deposit is identified by account and deposit reference; its Transaction History row must contain the literal `Interest` value associated with the maturity or redemption. An unsupported or missing source produces an issue and prevents the result from being described as a complete Citi calculation. Transactions outside the requested tax year are retained only as source evidence and do not contribute to `ForeignSaving`.
+The current Citi source result carries dated interest facts and mapper issues, but not each PDF's statement start/end dates. `ForeignSavingsPipeline` therefore filters by each interest credit's transaction date and does not yet claim to validate complete monthly statement coverage or duplicate documents. A future source-metadata extension can add account reference plus statement start/end dates for those checks. A time deposit is identified by account and deposit reference; its Transaction History row must contain the literal `Interest` value associated with the maturity or redemption. Transactions outside the requested tax year do not contribute to `ForeignSaving`.
 
-**Alternative considered:** trust manually selected files and sum every recognized credit. A missing monthly statement or time-deposit maturity document would silently understate foreign savings.
+**Consequence:** the first version aggregates the selected documents faithfully but cannot establish whether the selected set is complete.
 
 ### D004 - Every top-level pipeline owns a result assembler
 
-Every top-level pipeline owns a dedicated result assembler, even if it currently has one provider. `SavingsSourceResult` is the shared per-provider source-result contract. `CitiStatementImporter` returns `CitiSavingsSourceResult`, which implements that contract and contains the imported table, source evidence, and local issues only. A future provider returns its own concrete result that implements the same contract. `SavingsResultAssembler` accepts `List<SavingsSourceResult>`, performs tax-year filtering, coverage validation, FX-source wiring, and creates `SavingsPipelineResult`. `SavingsPipeline` coordinates its selected importers and assembler. This leaves one stable join point when a second savings provider is added. `IncomeAssembler` remains the single bridge from a pipeline result to `ForeignSavingsIncome`; neither importer, mapper, nor result assembler mutates an income aggregate.
+Every top-level pipeline owns a dedicated result assembler, even if it currently has one provider. `ForeignSavingsSourceResult` is the shared per-provider source-result contract. `CitiStatementImporter` returns `CitiForeignSavingsSourceResult`, which implements that contract and exposes dated `ForeignSavingsInterest` facts with local issues. A future foreign provider returns its own concrete result that implements the same contract. `ForeignSavingsResultAssembler` accepts `List<ForeignSavingsSourceResult>`, performs tax-year filtering and FX-source wiring, and creates `ForeignSavingsPipelineResult`. `ForeignSavingsPipeline` coordinates its selected importers and assembler. This leaves one stable join point when a second foreign provider is added. `IncomeAssembler` remains the single bridge from a pipeline result to `ForeignSavingsIncome`; neither importer, mapper, nor result assembler mutates an income aggregate.
+
+`UkSavingsPipeline` has its own source-result and result-assembler contracts because its source records contribute to `UkSavingsIncome`. This keeps the two HMRC categories separate from their first importer rather than asking a generic pipeline to route a provider's facts later.
 
 ### D005 - Retrieve monthly credits and time-deposit interest from different Citi document paths
 
@@ -69,10 +73,10 @@ The mapper treats a Transaction History table with an unknown account/table head
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
-    Input(["SavingsPipelineInput.java<br/>selected Citi document sources"])
-    Result(["SavingsPipelineResult.java<br/>foreign-saving sources and issues"])
+    Input(["ForeignSavingsPipelineInput.java<br/>selected Citi document sources"])
+    Result(["ForeignSavingsPipelineResult.java<br/>foreign-saving sources and issues"])
 
-    subgraph Savings["SavingsPipeline.java - prepares savings sources"]
+    subgraph Savings["ForeignSavingsPipeline.java - prepares foreign savings sources"]
         direction TB
         LayoutExtractor["PdfLayoutExtractor.java<br/>generic PDF layout component"]
         Layout(["PdfLayoutDocument<br/>positioned text boxes"])
@@ -88,11 +92,11 @@ flowchart TD
         Extractor["CitiSavingsExtractor.java<br/>selects and normalizes savings rows"]
         SavingsTable(["CitiSavingsInterestTable<br/>dated interest facts and source evidence"])
         CitiImporter["CitiStatementImporter.java<br/>packages Citi source facts"]
-        CitiSourceResult(["CitiSavingsSourceResult.java<br/>Citi table, evidence, and issues"])
+        CitiSourceResult(["CitiForeignSavingsSourceResult.java<br/>Citi interest facts and issues"])
         FutureImporter["FutureSavingsImporter.java<br/>future provider import"]
         FutureSourceResult(["FutureSavingsSourceResult.java<br/>future source evidence and issues"])
-        SourceResults(["List<SavingsSourceResult><br/>provider-neutral source results"])
-        Assembler["SavingsResultAssembler.java<br/>validates and builds savings result"]
+        SourceResults(["List<ForeignSavingsSourceResult><br/>provider-neutral foreign source results"])
+        Assembler["ForeignSavingsResultAssembler.java<br/>validates and builds foreign-savings result"]
 
         LayoutExtractor --> Layout --> TableExtractor
         CitiDefinition --> TableExtractor
@@ -119,10 +123,10 @@ flowchart TD
 | Item | Design |
 | --- | --- |
 | Inputs | Requested tax year, selected Citi Interest Booster and time-deposit document sources, and existing monthly/yearly HMRC FX documents in the run registry |
-| Output | A savings pipeline result containing a `ForeignSaving` source, source evidence, and non-fatal issues |
+| Output | A foreign-savings pipeline result containing `ForeignSaving` sources and non-fatal issues |
 | Side effects | PDF reads only; no Citi network request, account mutation, or persistent storage |
-| Validation | Require the Citi header, supported account type and currency, Transaction History table with preserved headings where the PDF exposes them, complete provider-defined anchor positions and tolerances, unambiguous layout-backed columns and recognized interest-row shape, unique source identity, full monthly Interest Booster coverage, and a literal time-deposit `Interest` value |
-| Errors | Unreadable PDF, invalid required fields, or an unrecognized Transaction History table produce an `ERROR` issue. Missing coverage, duplicate sources, missing time-deposit `Interest` values, and missing conversion prerequisites must remain visible and cannot become a successful zero result. |
+| Validation | Require the Citi header, supported account type and currency, Transaction History table with preserved headings where the PDF exposes them, complete provider-defined anchor positions and tolerances, unambiguous layout-backed columns and recognized interest-row shape, and a literal time-deposit `Interest` value |
+| Errors | Unreadable PDF, invalid required fields, or an unrecognized Transaction History table produce an `ERROR` issue. Missing time-deposit `Interest` values and missing conversion prerequisites remain visible and cannot become a successful zero result. Duplicate-document and coverage checks are deferred. |
 
 ## Risks / Trade-offs
 
@@ -134,6 +138,6 @@ flowchart TD
 ## Migration Plan
 
 1. Replace the empty Citi shells with the agreed importer and mapper boundary.
-2. Add `SAVINGS` registration and its registry input without changing the existing investment pipeline contracts.
-3. Run the supplied 2025/26 Citi Interest Booster and time-deposit PDF set through a manual flow and inspect interest rows, coverage, FX conversion, issues, and final foreign-savings amount.
+2. Add `FOREIGN_SAVINGS` registration and its registry input without changing the existing investment pipeline contracts. Reserve `UK_SAVINGS` for its later dedicated pipeline.
+3. Run the supplied 2025/26 Citi Interest Booster and time-deposit PDF set through a manual flow and inspect interest rows, FX conversion, issues, and final foreign-savings amount.
 4. Keep the pipeline unselected by default until the caller supplies the Citi PDFs.

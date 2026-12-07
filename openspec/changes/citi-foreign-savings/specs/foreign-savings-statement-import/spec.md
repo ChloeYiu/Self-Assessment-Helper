@@ -38,7 +38,7 @@ The system SHALL import selected Citi Interest Booster and time-deposit **Transa
 - **THEN** the mapper records an `ERROR` source issue and does not silently assign the box to a column
 
 ### Requirement: Tax-year-safe Citi foreign savings contribution
-The system SHALL include only Citi interest credits dated within the requested tax year in the foreign-savings contribution and use the existing run FX inputs for GBP calculation.
+The system SHALL include only Citi interest credits dated within the requested tax year in the foreign-savings contribution. It SHALL classify interest from a Citi foreign account as foreign savings regardless of its recorded currency, and use the existing run FX inputs only when conversion to GBP is required.
 
 #### Scenario: Citi credits inside and outside the requested year
 - **WHEN** selected statements contain Citi interest credits both inside and outside the requested tax year
@@ -48,20 +48,17 @@ The system SHALL include only Citi interest credits dated within the requested t
 - **WHEN** accepted in-tax-year Citi interest requires foreign-savings conversion and the required existing FX input is unavailable
 - **THEN** the calculation records the failure and does not report an unconverted foreign-currency amount as GBP income
 
-### Requirement: Complete and non-duplicated statement coverage
-The system SHALL identify duplicate Citi sources, gaps in selected monthly Interest Booster statement coverage, and missing time-deposit `Interest` values that could omit an in-tax-year interest credit.
+#### Scenario: GBP interest from a foreign account
+- **WHEN** a Citi foreign-account interest credit is already recorded in GBP
+- **THEN** the system includes it in the foreign-savings result without applying an FX conversion
 
-#### Scenario: Duplicate selected statement
-- **WHEN** two selected PDFs represent the same Citi account and statement period
-- **THEN** the system records a duplicate-source issue and does not double count their interest credits
+### Requirement: Review incomplete statement evidence
+The system SHALL identify a missing literal time-deposit `Interest` value that could omit an in-tax-year interest credit. Duplicate Citi-document detection and monthly Interest Booster coverage checks are deferred until a source result carries statement-period metadata.
 
-#### Scenario: Missing coverage
-- **WHEN** the selected Citi statements do not cover the requested tax-year window
-- **THEN** the system records a review-required coverage issue and does not present the partial contribution as a complete zero-or-calculated result
 
 ### Requirement: Foreign-savings result integration
-The system SHALL add valid Citi foreign-savings contributions and their issues to the completed tax-calculation result through the savings pipeline.
+The system SHALL add valid Citi foreign-savings contributions and their issues to the completed tax-calculation result through the `FOREIGN_SAVINGS` pipeline. A future `UK_SAVINGS` pipeline SHALL handle UK-bank interest separately.
 
 #### Scenario: Valid Citi savings run
-- **WHEN** valid, complete Citi statements and required FX inputs are supplied for a selected tax year
-- **THEN** the tax-calculation result includes the Citi contribution in `FOREIGN_SAVINGS` and retains its source evidence and issues
+- **WHEN** valid Citi statements and required FX inputs are supplied for a selected tax year
+- **THEN** the tax-calculation result includes the Citi contribution in `FOREIGN_SAVINGS` and retains its issues
