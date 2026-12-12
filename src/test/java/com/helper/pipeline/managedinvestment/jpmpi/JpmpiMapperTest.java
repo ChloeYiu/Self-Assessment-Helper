@@ -12,7 +12,7 @@ import org.junit.Test;
 public class JpmpiMapperTest {
     @Test
     public void map_readsSummaryPageTotalsAndIgnoresRepeatedScheduleAmounts() {
-        JpmpiImportResult result = new JpmpiMapper().map(JpmpiTestDocuments.summaryDocument());
+        JpmpiSourceResult result = new JpmpiMapper().map(JpmpiTestDocuments.summaryDocument());
 
         assertEquals("J.P. Morgan Personal Investing", result.providerName());
         assertEquals("NEWJRFP2", result.accountId());
@@ -27,7 +27,7 @@ public class JpmpiMapperTest {
 
     @Test
     public void map_reportsIssueWhenAnIdentifiedPackHasNoReportedTotals() {
-        JpmpiImportResult result = new JpmpiMapper().map(JpmpiTestDocuments.noTotalsDocument());
+        JpmpiSourceResult result = new JpmpiMapper().map(JpmpiTestDocuments.noTotalsDocument());
 
         assertTrue(result.reportedAmounts().isEmpty());
         assertEquals(1, result.issues().size());
@@ -38,7 +38,7 @@ public class JpmpiMapperTest {
         assertEquals("empty-jpmpi-2025-26.pdf", issue.getAttributes().get("fileName"));
     }
 
-    private static void assertAmount(String expected, JpmpiImportResult result, IncomeType incomeType) {
+    private static void assertAmount(String expected, JpmpiSourceResult result, IncomeType incomeType) {
         assertEquals(0, new BigDecimal(expected).compareTo(result.reportedAmounts().get(incomeType)));
     }
 }

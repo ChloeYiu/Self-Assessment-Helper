@@ -4,8 +4,12 @@ import com.helper.config.TaxYear;
 import com.helper.income.IncomeResult;
 import com.helper.issue.Issue;
 import com.helper.pipeline.TaxPipelineType;
+import com.helper.pipeline.foreignsavings.ForeignSavingsSource;
 import com.helper.pipeline.foreignsavings.ForeignSavingsPipelineInput;
+import com.helper.pipeline.foreignsavings.citi.CitiForeignSavingsSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
+import com.helper.pipeline.managedinvestment.ManagedInvestmentSource;
+import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
 import com.helper.support.registry.Registry;
 import com.helper.support.registry.RegistryKeys;
 import com.helper.util.pdf.Pdf;
@@ -14,6 +18,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 /** Manual local flow for running the current top-level pipelines through {@link TaxCalculator}. */
 public class TaxCalculatorFlow {
@@ -25,10 +30,14 @@ public class TaxCalculatorFlow {
         Registry registry = new Registry();
         registry.put(
                 RegistryKeys.MANAGED_INVESTMENT_PIPELINE_INPUT,
-                new ManagedInvestmentPipelineInput(List.of(new Pdf(JPMPI_TAX_PACK_PATH))));
+                new ManagedInvestmentPipelineInput(Map.of(
+                        ManagedInvestmentSource.JPMPI,
+                        new JpmpiSourceInput(List.of(new Pdf(JPMPI_TAX_PACK_PATH))))));
         registry.put(
                 RegistryKeys.FOREIGN_SAVINGS_PIPELINE_INPUT,
-                new ForeignSavingsPipelineInput(citiStatements()));
+                new ForeignSavingsPipelineInput(Map.of(
+                        ForeignSavingsSource.CITI,
+                        new CitiForeignSavingsSourceInput(citiStatements()))));
         TaxCalculationResult result = new TaxCalculator().run(
                 new TaxCalculationRequest(
                         taxYear,

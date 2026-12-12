@@ -11,7 +11,7 @@ import org.junit.Test;
 public class JpmpiImporterTest {
     @Test
     public void importSource_extractsAndMapsReportedTotalsFromLocalPdf() throws Exception {
-        JpmpiImportResult result = new JpmpiImporter().importSource(
+        JpmpiSourceResult result = new JpmpiImporter().importSource(
                 JpmpiTestDocuments.summaryPdf());
 
         assertEquals("NEWJRFP2", result.accountId());
@@ -23,7 +23,7 @@ public class JpmpiImporterTest {
         assertTrue(result.issues().isEmpty());
     }
 
-    private static void assertAmount(String expected, JpmpiImportResult result, IncomeType incomeType) {
+    private static void assertAmount(String expected, JpmpiSourceResult result, IncomeType incomeType) {
         assertEquals(0, new BigDecimal(expected).compareTo(result.reportedAmounts().get(incomeType)));
     }
 }

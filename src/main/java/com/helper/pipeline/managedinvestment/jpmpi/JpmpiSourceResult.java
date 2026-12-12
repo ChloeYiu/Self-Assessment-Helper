@@ -17,7 +17,7 @@ import java.util.Map;
  * The extractor keeps detailed PDF locations while validating the pack; they are not part of
  * this pipeline result.</p>
  */
-public final class JpmpiImportResult implements ManagedInvestmentSourceResult {
+public final class JpmpiSourceResult implements ManagedInvestmentSourceResult {
     private final String providerName;
     private final String accountId;
     private final TaxYear taxYear;
@@ -26,7 +26,7 @@ public final class JpmpiImportResult implements ManagedInvestmentSourceResult {
     private final List<Issue> issues;
 
     /** Creates the result container for one identified JPMPI tax pack. */
-    public JpmpiImportResult(
+    public JpmpiSourceResult(
             String providerName,
             String accountId,
             TaxYear taxYear,
