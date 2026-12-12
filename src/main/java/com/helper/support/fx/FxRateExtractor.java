@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Extracts FX rates from already parsed tabular rate documents.
+ * Extracts HMRC currency-units-per-pound rates from already parsed rate documents.
  */
 public class FxRateExtractor {
     private static final String RATE_COLUMN_NAME = "Currency Units per £1";
@@ -26,6 +26,9 @@ public class FxRateExtractor {
     ) {
         TabularDocument rateDocument = Objects.requireNonNull(document, "document");
         CurrencyCode code = Objects.requireNonNull(currencyCode, "currencyCode");
+        if (code == CurrencyCode.GBP) {
+            return gbpMonthlyRates();
+        }
         Map<TaxYearPeriod, BigDecimal> rates = new EnumMap<>(TaxYearPeriod.class);
 
         for (TaxYearPeriod period : TaxYearPeriod.values()) {
@@ -40,6 +43,9 @@ public class FxRateExtractor {
     public BigDecimal extractYearlyRate(TabularDocument document, CurrencyCode currencyCode) {
         TabularDocument rateDocument = Objects.requireNonNull(document, "document");
         CurrencyCode code = Objects.requireNonNull(currencyCode, "currencyCode");
+        if (code == CurrencyCode.GBP) {
+            return BigDecimal.ONE;
+        }
         TabularTable table = rateDocument.getTable(FxRateProvider.YEARLY_AVERAGE_TABLE_NAME)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "FX document must contain table " + FxRateProvider.YEARLY_AVERAGE_TABLE_NAME));
@@ -61,7 +67,7 @@ public class FxRateExtractor {
             throw new IllegalArgumentException("multiple FX rates found for " + currencyCode);
         }
 
-        return readRate(rows.getFirst(), currencyCode);
+        return readRate(rows.get(0), currencyCode);
     }
 
     private boolean hasCurrencyCode(TabularRow row, CurrencyCode currencyCode) {
@@ -75,5 +81,13 @@ public class FxRateExtractor {
         return row.getCell(RATE_COLUMN_NAME)
                 .flatMap(TabularCell::getBigDecimal)
                 .orElseThrow(() -> new IllegalArgumentException("missing HMRC FX rate for " + currencyCode));
+    }
+
+    private static Map<TaxYearPeriod, BigDecimal> gbpMonthlyRates() {
+        Map<TaxYearPeriod, BigDecimal> rates = new EnumMap<>(TaxYearPeriod.class);
+        for (TaxYearPeriod period : TaxYearPeriod.values()) {
+            rates.put(period, BigDecimal.ONE);
+        }
+        return rates;
     }
 }

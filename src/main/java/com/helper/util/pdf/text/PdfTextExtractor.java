@@ -1,4 +1,6 @@
-package com.helper.util.pdf;
+package com.helper.util.pdf.text;
+
+import com.helper.util.pdf.Pdf;
 
 import java.io.IOException;
 import java.util.ArrayList;

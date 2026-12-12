@@ -171,7 +171,7 @@ public class NonUkDomicileAccumulatingDividend implements Dividend {
 
     private BigDecimal convertToGbp(BigDecimal amount, BigDecimal rate) {
         return Objects.requireNonNull(amount, "amount")
-                .multiply(Objects.requireNonNull(rate, "rate"))
+                .divide(Objects.requireNonNull(rate, "rate"), 2, RoundingMode.HALF_UP)
                 .setScale(2, RoundingMode.HALF_UP);
     }
 

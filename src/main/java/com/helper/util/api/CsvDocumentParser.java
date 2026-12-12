@@ -26,7 +26,7 @@ public class CsvDocumentParser {
             throw new IllegalArgumentException("headered CSV must contain a header row");
         }
 
-        List<String> columnNames = records.getFirst();
+        List<String> columnNames = records.get(0);
         return buildTable(tableName, columnNames, records, 1);
     }
 

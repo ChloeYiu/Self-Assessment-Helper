@@ -21,18 +21,18 @@ public class ForeignSavingTest {
         income.addMonthlyIncome(TaxYearPeriod.JUNE, new BigDecimal("1000"));
 
         income.setMonthlyRates(Map.of(
-            TaxYearPeriod.MAY, new BigDecimal("0.12"),
-            TaxYearPeriod.JUNE, new BigDecimal("0.12")
+            TaxYearPeriod.MAY, new BigDecimal("10"),
+            TaxYearPeriod.JUNE, new BigDecimal("10")
         ));
-        income.setYearlyRate(new BigDecimal("0.10"));
+        income.setYearlyRate(new BigDecimal("12"));
 
         BigDecimal monthly = income.calculateSavingAmountWithMonthlyRates();
         BigDecimal yearly = income.calculateSavingAmountWithYearlyRate();
         BigDecimal selected = income.calculateSavingAmount();
 
-        assertBigDecimalEquals("240.00", monthly);
-        assertBigDecimalEquals("200.00", yearly);
-        assertBigDecimalEquals("200.00", selected);
+        assertBigDecimalEquals("200.00", monthly);
+        assertBigDecimalEquals("166.67", yearly);
+        assertBigDecimalEquals("166.67", selected);
         assertEquals(ForeignSavingsCalculationMethod.YEARLY_AVERAGE, income.getCalculationMethod());
     }
 
@@ -44,18 +44,18 @@ public class ForeignSavingTest {
         income.addMonthlyIncome(TaxYearPeriod.JUNE, new BigDecimal("1000"));
 
         income.setMonthlyRates(Map.of(
-            TaxYearPeriod.MAY, new BigDecimal("0.10"),
-            TaxYearPeriod.JUNE, new BigDecimal("0.10")
+            TaxYearPeriod.MAY, new BigDecimal("12"),
+            TaxYearPeriod.JUNE, new BigDecimal("12")
         ));
-        income.setYearlyRate(new BigDecimal("0.12"));
+        income.setYearlyRate(new BigDecimal("10"));
 
         BigDecimal monthly = income.calculateSavingAmountWithMonthlyRates();
         BigDecimal yearly = income.calculateSavingAmountWithYearlyRate();
         BigDecimal selected = income.calculateSavingAmount();
 
-        assertBigDecimalEquals("200.00", monthly);
-        assertBigDecimalEquals("240.00", yearly);
-        assertBigDecimalEquals("200.00", selected);
+        assertBigDecimalEquals("166.66", monthly);
+        assertBigDecimalEquals("200.00", yearly);
+        assertBigDecimalEquals("166.66", selected);
         assertEquals(ForeignSavingsCalculationMethod.MONTHLY, income.getCalculationMethod());
     }
 
@@ -64,7 +64,7 @@ public class ForeignSavingTest {
         ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
-        income.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("0.10")));
+        income.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("10")));
 
         assertBigDecimalEquals("100.00", income.calculateSavingAmount());
         assertEquals(ForeignSavingsCalculationMethod.MONTHLY, income.getCalculationMethod());
@@ -75,7 +75,7 @@ public class ForeignSavingTest {
         ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
-        income.setYearlyRate(new BigDecimal("0.10"));
+        income.setYearlyRate(new BigDecimal("10"));
 
         assertBigDecimalEquals("100.00", income.calculateSavingAmount());
         assertEquals(ForeignSavingsCalculationMethod.YEARLY_AVERAGE, income.getCalculationMethod());
@@ -97,7 +97,7 @@ public class ForeignSavingTest {
         Map<TaxYearPeriod, BigDecimal> monthlyRates = new EnumMap<>(TaxYearPeriod.class);
         for (TaxYearPeriod period : TaxYearPeriod.values()) {
             income.addMonthlyIncome(period, new BigDecimal("100"));
-            monthlyRates.put(period, new BigDecimal("0.10"));
+            monthlyRates.put(period, new BigDecimal("10"));
         }
         income.setMonthlyRates(monthlyRates);
 
@@ -126,7 +126,7 @@ public class ForeignSavingTest {
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("500"));
-        income.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("0.10")));
+        income.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("10")));
 
         assertBigDecimalEquals("150.00", income.calculateSavingAmount());
     }

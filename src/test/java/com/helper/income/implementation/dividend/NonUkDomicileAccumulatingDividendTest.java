@@ -32,7 +32,7 @@ public class NonUkDomicileAccumulatingDividendTest {
                 createTrade(LocalDate.of(2025, 1, 15), new BigDecimal("2"), TradeType.BUY),
                 createTrade(LocalDate.of(2025, 8, 1), new BigDecimal("1"), TradeType.SELL)
         ));
-        dividend.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("0.90")));
+        dividend.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("1.111111111111")));
 
         DividendResult result = dividend.calculateDividendResult();
 
@@ -50,8 +50,8 @@ public class NonUkDomicileAccumulatingDividendTest {
     public void calculateDividendAmountInGbp_prefersYearlyWhenItProducesLowerAmount() {
         NonUkDomicileAccumulatingDividend dividend = createAcwiDividend();
 
-        dividend.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("0.90")));
-        dividend.setYearlyRate(new BigDecimal("0.80"));
+        dividend.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("1.111111111111")));
+        dividend.setYearlyRate(new BigDecimal("1.25"));
 
         DividendResult result = dividend.calculateDividendResult();
 
@@ -62,8 +62,8 @@ public class NonUkDomicileAccumulatingDividendTest {
     public void calculateDividendAmountInGbp_prefersMonthlyWhenItProducesLowerAmount() {
         NonUkDomicileAccumulatingDividend dividend = createAcwiDividend();
 
-        dividend.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("0.80")));
-        dividend.setYearlyRate(new BigDecimal("0.90"));
+        dividend.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("1.25")));
+        dividend.setYearlyRate(new BigDecimal("1.111111111111"));
 
         DividendResult result = dividend.calculateDividendResult();
 

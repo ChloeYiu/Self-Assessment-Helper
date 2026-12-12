@@ -4,17 +4,21 @@ import com.helper.config.TaxYear;
 import com.helper.income.IncomeResult;
 import com.helper.issue.Issue;
 import com.helper.pipeline.TaxPipelineType;
+import com.helper.pipeline.foreignsavings.ForeignSavingsPipelineInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
 import com.helper.support.registry.Registry;
 import com.helper.support.registry.RegistryKeys;
 import com.helper.util.pdf.Pdf;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
 /** Manual local flow for running the current top-level pipelines through {@link TaxCalculator}. */
 public class TaxCalculatorFlow {
     private static final Path JPMPI_TAX_PACK_PATH = Path.of("files/jpmci/tax-pack.pdf");
+    private static final Path CITI_STATEMENT_DIRECTORY = Path.of("files/citi");
 
     public static void main(String[] args) throws Exception {
         TaxYear taxYear = parseTaxYear(args);
@@ -22,14 +26,32 @@ public class TaxCalculatorFlow {
         registry.put(
                 RegistryKeys.MANAGED_INVESTMENT_PIPELINE_INPUT,
                 new ManagedInvestmentPipelineInput(List.of(new Pdf(JPMPI_TAX_PACK_PATH))));
+        registry.put(
+                RegistryKeys.FOREIGN_SAVINGS_PIPELINE_INPUT,
+                new ForeignSavingsPipelineInput(citiStatements()));
         TaxCalculationResult result = new TaxCalculator().run(
                 new TaxCalculationRequest(
                         taxYear,
                         EnumSet.of(
                                 TaxPipelineType.SELF_DIRECTED_INVESTMENT,
-                                TaxPipelineType.MANAGED_INVESTMENT)),
+                                TaxPipelineType.MANAGED_INVESTMENT,
+                                TaxPipelineType.FOREIGN_SAVINGS)),
                 registry);
         printResult(result);
+    }
+
+    private static List<Pdf> citiStatements() throws Exception {
+        try (var paths = Files.list(CITI_STATEMENT_DIRECTORY)) {
+            List<Path> statementPaths = paths
+                    .filter(path -> path.getFileName().toString().endsWith(".pdf"))
+                    .sorted()
+                    .toList();
+            List<Pdf> statements = new ArrayList<>();
+            for (Path statementPath : statementPaths) {
+                statements.add(new Pdf(statementPath));
+            }
+            return statements;
+        }
     }
 
     private static TaxYear parseTaxYear(String[] args) {
