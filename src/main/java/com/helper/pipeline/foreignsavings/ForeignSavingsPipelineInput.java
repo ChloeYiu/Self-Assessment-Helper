@@ -1,5 +1,6 @@
 package com.helper.pipeline.foreignsavings;
 
+import com.helper.pipeline.TaxPipelineInput;
 import java.util.Map;
 import java.util.Objects;
 
@@ -9,7 +10,7 @@ import java.util.Objects;
  * <p>Each source input keeps document, API, and other acquisition details inside its provider
  * boundary.</p>
  */
-public final class ForeignSavingsPipelineInput {
+public final class ForeignSavingsPipelineInput implements TaxPipelineInput {
     private final Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs;
 
     /** Creates foreign-savings pipeline input from source-specific selected inputs. */
@@ -17,9 +18,6 @@ public final class ForeignSavingsPipelineInput {
             Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs
     ) {
         this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
-        if (sourceInputs.isEmpty()) {
-            throw new IllegalArgumentException("sourceInputs must not be empty");
-        }
     }
 
     /** Returns selected opaque inputs keyed by foreign-savings source. */

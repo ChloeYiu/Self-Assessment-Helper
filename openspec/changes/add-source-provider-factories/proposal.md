@@ -11,8 +11,9 @@ This implements the deferred provider-keyed source selection described in the ar
 - Add a provider-source factory registration structure for managed-investment and foreign-savings pipelines.
 - Let each provider factory assemble its own mapper, extractor where required, importer, and provider-specific source result flow.
 - Let a calculation run select only registered sources and supply pipeline-owned opaque source inputs without changing the pipeline interface for each new provider.
+- Make `TaxCalculationRequest` the public run boundary: it holds typed inputs keyed by selected top-level pipeline, while `Registry` remains internal calculator state.
 - Keep each top-level pipeline's source-result type specific to its income domain.
-- Defer self-directed investment: its imported facts must pass through security support resolution and cross-source consolidation before category preparation.
+- Refactor self-directed investment so registered broker source flows produce raw facts, which `InvestmentAssemblyPipeline` resolves and consolidates before category preparation.
 
 ## Capabilities
 
@@ -26,4 +27,4 @@ None.
 
 ## Impact
 
-This refactors `ManagedInvestmentPipeline` and `ForeignSavingsPipeline`, their inputs, and the tax-calculator composition path. It provides the registration structure used by future JPMPI alternatives and HSBC HK foreign savings, while leaving self-directed investment unchanged.
+This refactors `ManagedInvestmentPipeline` and `ForeignSavingsPipeline`, their inputs, and the tax-calculator composition path. It provides the registration structure used by future JPMPI alternatives and HSBC HK foreign savings. It also implements the distinct self-directed broker-source path while preserving IBKR as the initially registered broker.

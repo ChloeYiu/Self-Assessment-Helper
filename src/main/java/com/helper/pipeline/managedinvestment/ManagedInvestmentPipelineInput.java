@@ -1,5 +1,6 @@
 package com.helper.pipeline.managedinvestment;
 
+import com.helper.pipeline.TaxPipelineInput;
 import java.util.Map;
 import java.util.Objects;
 
@@ -9,7 +10,7 @@ import java.util.Objects;
  * <p>Each provider-specific input keeps its document, API, or other acquisition details inside
  * that source's boundary.</p>
  */
-public final class ManagedInvestmentPipelineInput {
+public final class ManagedInvestmentPipelineInput implements TaxPipelineInput {
     private final Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs;
 
     /** Creates a run input from source-specific selected inputs. */
@@ -17,9 +18,6 @@ public final class ManagedInvestmentPipelineInput {
             Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs
     ) {
         this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
-        if (sourceInputs.isEmpty()) {
-            throw new IllegalArgumentException("sourceInputs must not be empty");
-        }
     }
 
     /** Returns selected opaque inputs keyed by managed-investment source. */

@@ -6,15 +6,18 @@ import com.helper.income.config.SecurityConfigs;
 import com.helper.income.implementation.Trade;
 import com.helper.issue.Issue;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImportInput;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrSelfDirectedInvestmentSourceFactory;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.ConsolidatedSecurityFacts;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
-import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImporter;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -35,15 +38,21 @@ public class InvestmentAssemblyPipelineFlow {
         requireConfigFiles();
 
         InvestmentAssemblyPipeline pipeline = new InvestmentAssemblyPipeline(
-                IBKR_CONFIG_PATH,
-                new IbkrImporter(),
                 SecurityConfigs.load(SECURITY_CONFIG_PATH),
                 Set.of(DividendCalculationMethodType.NON_UK_ACCUMULATING_FUND),
+                Map.of(
+                        SelfDirectedInvestmentSource.IBKR,
+                        new IbkrSelfDirectedInvestmentSourceFactory()),
                 new SecuritySupportResolver(),
                 new SourceConsolidator());
-        SourceConsolidationResult result = pipeline.assemble(new SelfDirectedInvestmentPipelineInput(
-                taxYear,
-                List.of()));
+        SourceConsolidationResult result = pipeline.assemble(taxYear, new SelfDirectedInvestmentPipelineInput(
+                List.of(),
+                Map.of(
+                        SelfDirectedInvestmentSource.IBKR,
+                        new IbkrImportInput(
+                                IBKR_CONFIG_PATH,
+                                taxYear.getStartDate().minusMonths(6),
+                                taxYear.getEndDate().plusMonths(1)))));
 
         printSummary(taxYear, result);
     }

@@ -7,7 +7,6 @@ import com.helper.pipeline.source.SourceFactory;
 import com.helper.pipeline.source.SourceFactoryDispatcher;
 import com.helper.pipeline.source.SourceFlow;
 import com.helper.support.registry.Registry;
-import com.helper.support.registry.RegistryKeys;
 import java.io.IOException;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
@@ -34,12 +33,11 @@ public final class ForeignSavingsPipeline implements TaxPipeline {
             ForeignSavingsSourceResult> sourceFactoryDispatcher;
     private final ForeignSavingsResultAssembler resultAssembler;
 
-    /** Creates the registry-bound foreign-savings pipeline. */
-    public ForeignSavingsPipeline(Registry registry) {
+    /** Creates the foreign-savings pipeline for its selected sources and shared resources. */
+    public ForeignSavingsPipeline(ForeignSavingsPipelineInput input, Registry registry) {
         this(
                 registry,
-                Objects.requireNonNull(registry, "registry")
-                        .require(RegistryKeys.FOREIGN_SAVINGS_PIPELINE_INPUT),
+                input,
                 SOURCE_FACTORIES_BY_SOURCE,
                 new ForeignSavingsResultAssembler());
     }

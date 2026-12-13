@@ -16,5 +16,5 @@ public interface SourceImporter<I> {
      * @throws IOException when the provider source cannot be read
      * @throws InterruptedException when provider retrieval is interrupted
      */
-    SourceImportResult importSource(I input) throws IOException, InterruptedException;
+    SelfDirectedInvestmentSourceResult importSource(I input) throws IOException, InterruptedException;
 }

@@ -1,5 +1,6 @@
 package com.helper.pipeline.selfdirectedinvestment.consolidation;
 
+import com.helper.config.TaxYear;
 import com.helper.income.config.SecurityConfig;
 import com.helper.income.implementation.Security;
 import com.helper.income.implementation.Trade;
@@ -10,7 +11,7 @@ import com.helper.issue.IssueCode;
 import com.helper.issue.IssueSeverity;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
 import com.helper.pipeline.selfdirectedinvestment.importer.Position;
-import com.helper.pipeline.selfdirectedinvestment.importer.SourceImportResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -32,39 +33,41 @@ public class SourceConsolidator {
      * <p>This method does not deduplicate overlapping imports, resolve conflicting security
      * metadata, or decide whether source coverage is sufficient. Each supported security can
      * receive at most one holding snapshot and one carry-forward snapshot.</p>
-     *
+     * @param taxYear tax year for this run
      * @param preparedSources provider facts paired with their support decisions
-     * @param taxInput tax year and capital-gain carry-forward state for this run
+     * @param pipelineInput capital-gain carry-forward state for this run
      * @return one consolidated input for each supported ISIN
      * @throws NullPointerException if an input or required paired value is null
      * @throws IllegalArgumentException if a supported security was not imported by its paired source
      */
     public SourceConsolidationResult consolidate(
+            TaxYear taxYear,
             List<PreparedSource> preparedSources,
-            SelfDirectedInvestmentPipelineInput taxInput
+            SelfDirectedInvestmentPipelineInput pipelineInput
     ) {
+        Objects.requireNonNull(taxYear, "taxYear");
         Objects.requireNonNull(preparedSources, "preparedSources");
-        Objects.requireNonNull(taxInput, "taxInput");
+        Objects.requireNonNull(pipelineInput, "pipelineInput");
         Map<String, ConsolidatedSecurityFacts.Builder> buildersByIsin = new LinkedHashMap<>();
         Map<String, HoldingSnapshotConsolidator> holdingsByIsin = new LinkedHashMap<>();
         Map<IssueKey, Issue> issuesByKey = new LinkedHashMap<>();
-        LocalDate holdingCutoffDate = taxInput.getTaxYear().getStartDate().minusMonths(6);
+        LocalDate holdingCutoffDate = taxYear.getStartDate().minusMonths(6);
 
         for (PreparedSource preparedSource : preparedSources) {
             Objects.requireNonNull(preparedSource, "preparedSource");
             addIssues(preparedSource.sourceImportResult().getIssues(), issuesByKey);
             addIssues(preparedSource.securitySupportResult().getIssues(), issuesByKey);
-            addSource(preparedSource, holdingCutoffDate, buildersByIsin, holdingsByIsin);
+            addSource(preparedSource, holdingCutoffDate, buildersByIsin, holdingsByIsin, issuesByKey);
         }
 
         addHoldingSnapshots(holdingsByIsin, buildersByIsin, issuesByKey);
-        addCarryForwardSnapshots(taxInput.getOpeningCapitalGainSnapshots(), buildersByIsin);
+        addCarryForwardSnapshots(pipelineInput.getOpeningCapitalGainSnapshots(), buildersByIsin);
 
         List<ConsolidatedSecurityFacts> securities = buildersByIsin.values().stream()
                 .map(ConsolidatedSecurityFacts.Builder::build)
                 .toList();
         return new SourceConsolidationResult(
-                taxInput.getTaxYear(),
+                taxYear,
                 securities,
                 List.copyOf(issuesByKey.values()));
     }
@@ -85,9 +88,10 @@ public class SourceConsolidator {
             PreparedSource preparedSource,
             LocalDate holdingCutoffDate,
             Map<String, ConsolidatedSecurityFacts.Builder> buildersByIsin,
-            Map<String, HoldingSnapshotConsolidator> holdingsByIsin
+            Map<String, HoldingSnapshotConsolidator> holdingsByIsin,
+            Map<IssueKey, Issue> issuesByKey
     ) {
-        SourceImportResult importResult = preparedSource.sourceImportResult();
+        SelfDirectedInvestmentSourceResult importResult = preparedSource.sourceImportResult();
         SecuritySupportResult supportResult = preparedSource.securitySupportResult();
 
         for (Security security : supportResult.getSupportedDividendSecurities()) {
@@ -99,6 +103,7 @@ public class SourceConsolidator {
             ConsolidatedSecurityFacts.Builder builder = buildersByIsin.computeIfAbsent(
                     isin,
                     ignored -> new ConsolidatedSecurityFacts.Builder(security, config));
+            addMetadataDifferenceIssue(builder.security(), security, issuesByKey);
             addMatchingTrades(importResult.getTrades(), isin, builder);
             addMatchingPositions(
                     importResult.getPositions(),
@@ -107,6 +112,37 @@ public class SourceConsolidator {
                     holdingCutoffDate,
                     holdingsByIsin);
         }
+    }
+
+    private static void addMetadataDifferenceIssue(
+            Security canonicalSecurity,
+            Security importedSecurity,
+            Map<IssueKey, Issue> issuesByKey
+    ) {
+        if (hasMatchingMetadata(canonicalSecurity, importedSecurity)) {
+            return;
+        }
+        Issue issue = new Issue(
+                SourceConsolidationIssueCode.SECURITY_METADATA_DIFFERENT,
+                IssueSeverity.INFO,
+                "source-consolidation",
+                Map.of(
+                        "isin", canonicalSecurity.getIdentifier(),
+                        "canonicalTicker", canonicalSecurity.getTicker(),
+                        "importedTicker", importedSecurity.getTicker(),
+                        "canonicalName", canonicalSecurity.getName(),
+                        "importedName", importedSecurity.getName(),
+                        "canonicalCurrency", canonicalSecurity.getCurrencyCode().name(),
+                        "importedCurrency", importedSecurity.getCurrencyCode().name()));
+        issuesByKey.putIfAbsent(
+                new IssueKey(issue.getCode(), issue.getSource(), issue.getAttributes()),
+                issue);
+    }
+
+    private static boolean hasMatchingMetadata(Security canonicalSecurity, Security importedSecurity) {
+        return canonicalSecurity.getTicker().equals(importedSecurity.getTicker())
+                && canonicalSecurity.getName().equals(importedSecurity.getName())
+                && canonicalSecurity.getCurrencyCode().equals(importedSecurity.getCurrencyCode());
     }
 
     private void addMatchingTrades(

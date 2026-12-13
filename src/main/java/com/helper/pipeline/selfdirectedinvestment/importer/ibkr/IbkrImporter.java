@@ -8,7 +8,7 @@ import com.helper.ingestion.trade.ibkr.IbkrSecurityExtractor;
 import com.helper.ingestion.trade.ibkr.IbkrPositionExtractor;
 import com.helper.ingestion.trade.ibkr.IbkrTradeExtractor;
 import com.helper.issue.Issue;
-import com.helper.pipeline.selfdirectedinvestment.importer.SourceImportResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
 import com.helper.pipeline.selfdirectedinvestment.importer.Position;
 import com.helper.pipeline.selfdirectedinvestment.importer.SourceImporter;
 import com.helper.util.table.TabularDocument;
@@ -50,7 +50,7 @@ public class IbkrImporter implements SourceImporter<IbkrImportInput> {
 
     /** Retrieves, maps, and normalizes IBKR Flex statements into securities and trades. */
     @Override
-    public SourceImportResult importSource(IbkrImportInput input) throws IOException, InterruptedException {
+    public SelfDirectedInvestmentSourceResult importSource(IbkrImportInput input) throws IOException, InterruptedException {
         IbkrImportInput importInput = Objects.requireNonNull(input, "input");
         IbkrApiProvider provider = apiProvider == null
                 ? createApiProvider(importInput)
@@ -71,7 +71,7 @@ public class IbkrImporter implements SourceImporter<IbkrImportInput> {
         List<Position> positions = positionExtractor.extractPositions(
                 document, importInput.getRequestedStartDate());
 
-        return new SourceImportResult(
+        return new SelfDirectedInvestmentSourceResult(
                 securities,
                 trades,
                 positions,

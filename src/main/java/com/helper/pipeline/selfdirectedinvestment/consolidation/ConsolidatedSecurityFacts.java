@@ -41,6 +41,10 @@ public record ConsolidatedSecurityFacts(
             this.config = Objects.requireNonNull(config, "config");
         }
 
+        Security security() {
+            return security;
+        }
+
         void addTrade(Trade trade) {
             trades.add(Objects.requireNonNull(trade, "trade"));
         }

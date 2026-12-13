@@ -130,7 +130,9 @@ flowchart TD
 
 The application composition path supplies the currently supported source-factory maps: JPMPI for managed investment and Citi for foreign savings. Each pipeline constructs and owns its typed dispatcher from that map, so a caller can construct a narrower or broader pipeline composition later. A calculation input selects source identities plus opaque pipeline-owned inputs; it does not construct stages or supply importer classes.
 
-This is separate from `TaxCalculator`'s existing map of top-level `TaxPipelineType` factories. The calculator continues to choose a top-level domain. Once a domain is selected, its factory builds that domain with the appropriate source registrations.
+Each calculation owns its `TaxPipelineCatalog` and working `Registry`. A `TaxPipelineDefinition` binds one pipeline type to its expected input class and pipeline factory. `TaxPipelineCatalog` contains the definitions available for that calculation; `TaxCalculator` knows only generic pipeline contracts. `TaxCalculationRequest` holds an immutable `Map<TaxPipelineType, TaxPipelineInput>`: its keys choose the top-level domains and its values contain the completed source inputs. A calculator instance receives its request and pipeline catalog at construction, creates its internal working registry, then `run()` validates every request input before creating each matching pipeline directly from its typed input and the shared working resources. The request owns the one tax year for the calculation; individual pipeline inputs do not duplicate it. The CLI or UI supplies PDFs, broker settings, and source choices before it creates the request; it never writes to the internal working registry.
+
+`TaxCalculationRequest.defaultFor(taxYear)` is the local starter request. It selects every currently registered pipeline: it constructs the default IBKR Flex import, reads `files/jpmci/tax-pack.pdf` for managed investment, and reads the sorted Citi PDFs in `files/citi` for foreign savings. A CLI or UI instead creates an explicit request with user-supplied documents.
 
 ### D005 - Unsupported groups are reviewable, not fatal
 
@@ -138,11 +140,64 @@ If the pipeline's dispatcher has no factory for a selected pipeline-owned source
 
 An exception for the whole calculation was rejected because independent provider groups can produce useful valid tax facts. A result with no registered groups still returns a result plus issues; existing assembler behavior decides whether a zero-source result is otherwise valid.
 
-### D006 - Defer self-directed investment until its source boundary is designed
+### D006 - Define the self-directed source boundary and register a complete pipeline input
 
-Self-directed investment cannot use the managed/savings pattern directly. An IBKR import returns raw securities, trades, positions, coverage, and issues. Before dividend or capital-gain preparation, those raw facts must pass through security support resolution and cross-source `SourceConsolidator` logic. A broker factory will eventually create a raw `SourceImportResult`; the self-directed assembly pipeline, not a broker factory, must own support resolution and consolidation across all selected brokers.
+Self-directed investment cannot use the managed/savings pattern directly. A broker import returns raw securities, trades, positions, coverage, and issues. `InvestmentAssemblyPipeline` is the shared assembly wrapper: it selects broker flows, resolves security support for every raw broker import, and passes the complete `List<PreparedSource>` to `SourceConsolidator`. `SelfDirectedInvestmentPipeline` owns that assembly wrapper, then uses its one `SourceConsolidationResult` for dividend and future capital-gain preparation.
 
-Keeping its current single-IBKR path avoids hiding this cross-source responsibility inside a generic factory prematurely.
+The implemented initial source-factory shape is below. IBKR is the only registered broker today; another broker remains a proposed addition.
+
+```mermaid
+%%{init: {"flowchart": {"curve": "linear"}} }%%
+flowchart TD
+    Input(["SelfDirectedInvestmentPipelineInput.java<br/>tax year, opening CG state, broker source inputs"])
+    Registration(["Map SelfDirectedInvestmentSource to SourceFactory<br/>broker source registrations"])
+    Result(["SelfDirectedInvestmentPipelineResult.java<br/>dividend sources, future CG sources, issues"])
+
+    subgraph Pipeline["SelfDirectedInvestmentPipeline.java<br/>prepares investment income from one shared assembly"]
+        direction TB
+        subgraph Assembly["InvestmentAssemblyPipeline.java<br/>selects, resolves, and consolidates all broker imports"]
+            direction TB
+            Dispatcher["SourceFactoryDispatcher.java<br/>selects one broker source flow per input"]
+            IbkrFlow["IbkrSelfDirectedInvestmentSource.java<br/>imports IBKR raw facts"]
+            OtherBrokerFlow["OtherBrokerSelfDirectedInvestmentSource.java proposed<br/>imports another broker's raw facts"]
+            ImportResults(["List SelfDirectedInvestmentSourceResult<br/>securities, trades, positions, issues"])
+            Resolver["SecuritySupportResolver.java<br/>resolves support for every raw import"]
+            PreparedSources(["List PreparedSource<br/>one raw import paired with one support result"])
+            Consolidator["SourceConsolidator.java<br/>combines supported facts across prepared sources by ISIN"]
+            ConsolidationResult(["SourceConsolidationResult.java<br/>consolidated securities and issues"])
+
+            Dispatcher --> IbkrFlow --> ImportResults
+            Dispatcher --> OtherBrokerFlow --> ImportResults
+            ImportResults --> Resolver --> PreparedSources --> Consolidator --> ConsolidationResult
+        end
+
+        Dividend["InvestmentDividendPipeline.java<br/>prepares dividend sources"]
+        CapitalGain["InvestmentCapitalGainPipeline.java future<br/>prepares capital-gain sources"]
+        PipelineResult(["SelfDirectedInvestmentPipelineResult.java<br/>combined investment sources and issues"])
+
+        ConsolidationResult --> Dividend --> PipelineResult
+        ConsolidationResult --> CapitalGain --> PipelineResult
+    end
+
+    Input --> Dispatcher
+    Registration --> Dispatcher
+    PipelineResult --> Result
+
+    classDef worker fill:#334155,stroke:#94a3b8,color:#ffffff
+    classDef data fill:#475569,stroke:#cbd5e1,color:#ffffff
+    class Dispatcher,IbkrFlow,OtherBrokerFlow,Resolver,Consolidator,Dividend,CapitalGain worker
+    class Input,Registration,ImportResults,PreparedSources,ConsolidationResult,PipelineResult,Result data
+    style Pipeline fill:#111827,stroke:#6b7280,color:#ffffff
+    style Assembly fill:#1f2937,stroke:#94a3b8,color:#ffffff
+```
+
+`TaxCalculator` creates this top-level pipeline directly from a complete `SelfDirectedInvestmentPipelineInput`. The calculation request supplies the tax year; the input selects IBKR with the local Flex configuration and contains opening capital-gain state. A CLI or UI can supply different broker inputs without changing the pipeline.
+
+`SecuritySupportResolver` runs once for each `SelfDirectedInvestmentSourceResult`, so every support decision remains paired with the import that supplied the security, trades, positions, and provider issues. `InvestmentAssemblyPipeline` creates a complete `List<PreparedSource>` before calling `SourceConsolidator` once.
+
+`SourceConsolidator` already accepts `List<PreparedSource>`, but the current assembly path gives it a singleton list. The runtime refactor makes that list real: each broker account may contribute one position at the shared cutoff, and trades and positions from every prepared source accumulate into the same `ConsolidatedSecurityFacts` for an ISIN. Tax treatment remains ISIN-keyed in the shared security configuration. If a later source supplies a different ticker, name, or currency, the consolidator keeps the first source's display metadata and emits one `INFO` issue; the difference does not split or block the merged security.
+
+IBKR remains the only registered broker initially. The new boundary makes another broker an additive source flow instead of another assembly pipeline.
 
 ## Risks / Trade-offs
 
@@ -156,6 +211,6 @@ Keeping its current single-IBKR path avoids hiding this cross-source responsibil
 1. Add the source-factory contracts and provider-keyed input representation without changing source-result or result-assembler contracts.
 2. Rename `JpmpiImportResult` to `JpmpiSourceResult`, introduce the JPMPI provider source flow, register it in `ManagedInvestmentPipeline`, and preserve the existing manual tax-calculator flow.
 3. Introduce the Citi provider source flow, register it in `ForeignSavingsPipeline`, and preserve the existing Citi calculation flow.
-4. Record supported-source registration in the relevant flows. Do not migrate self-directed investment in this change.
+4. Register self-directed broker sources through the shared assembly path, with IBKR as the default input supplied by `TaxCalculator`.
 
 Rollback is local: restore the current single-provider pipeline construction and input representation. Provider importers and result assemblers remain unchanged.

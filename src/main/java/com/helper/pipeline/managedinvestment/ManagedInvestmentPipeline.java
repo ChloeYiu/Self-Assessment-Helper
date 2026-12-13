@@ -9,7 +9,6 @@ import com.helper.pipeline.source.SourceFlow;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
 import com.helper.support.registry.Registry;
-import com.helper.support.registry.RegistryKeys;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +19,7 @@ import java.util.Optional;
 /**
  * Prepares source results from selected managed-investment providers.
  *
- * <p>Source selection is supplied through the run registry.</p>
+ * <p>Source selection is supplied through the pipeline input.</p>
  */
 public final class ManagedInvestmentPipeline implements TaxPipeline {
     private static final String ISSUE_SOURCE = "managed-investment-pipeline";
@@ -37,11 +36,10 @@ public final class ManagedInvestmentPipeline implements TaxPipeline {
             ManagedInvestmentSourceResult> sourceFactoryDispatcher;
     private final ManagedInvestmentResultAssembler resultAssembler;
 
-    /** Creates the registry-bound managed-investment pipeline. */
-    public ManagedInvestmentPipeline(Registry registry) {
+    /** Creates the managed-investment pipeline for its selected sources and shared resources. */
+    public ManagedInvestmentPipeline(ManagedInvestmentPipelineInput input, Registry registry) {
         this(
-                Objects.requireNonNull(registry, "registry")
-                        .require(RegistryKeys.MANAGED_INVESTMENT_PIPELINE_INPUT),
+                input,
                 SOURCE_FACTORIES_BY_SOURCE,
                 new ManagedInvestmentResultAssembler());
     }

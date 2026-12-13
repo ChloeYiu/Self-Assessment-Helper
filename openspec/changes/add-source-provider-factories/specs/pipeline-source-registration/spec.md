@@ -20,6 +20,17 @@ The system SHALL let each top-level document pipeline own a typed source-factory
 - **WHEN** a provider source flow is registered but its document group is absent from a calculation input
 - **THEN** the pipeline does not invoke that source flow
 
+### Requirement: R7 Tax calculation request owns selected pipeline inputs
+The system SHALL accept one immutable pipeline-input map on `TaxCalculationRequest`, keyed by `TaxPipelineType`. The map keys SHALL determine the selected top-level pipelines. `TaxCalculator` SHALL validate each input type, create the matching pipeline directly from that input and shared run resources, and reject a mismatched pipeline type and input before starting a provider import.
+
+#### Scenario: User supplies Citi statements
+- **WHEN** a caller creates a request containing `FOREIGN_SAVINGS` mapped to a `ForeignSavingsPipelineInput` with Citi PDFs
+- **THEN** the calculator creates the foreign-savings pipeline from that input and runs the selected Citi source
+
+#### Scenario: Local default run
+- **WHEN** a caller creates `TaxCalculationRequest.defaultFor(taxYear)`
+- **THEN** the request selects every currently registered pipeline, using the default IBKR input, the JPMPI tax pack in `files/jpmci`, and Citi statement PDFs in `files/citi`
+
 ### Requirement: R3 Provider-specific source isolation
 The system SHALL keep source acquisition, mapping, extraction where needed, and importing inside the selected provider source flow before it returns that pipeline's shared source-result contract.
 
@@ -34,9 +45,20 @@ The system SHALL make an unregistered provider selected for a pipeline visible a
 - **WHEN** a foreign-savings input selects Citi and an unregistered source
 - **THEN** the system imports Citi and returns an issue identifying the unregistered source
 
-### Requirement: R5 Self-directed investment remains unchanged
-The system SHALL preserve the existing self-directed investment assembly path until a separate change defines how multiple raw broker imports enter security support resolution and source consolidation.
+### Requirement: R5 Self-directed broker source selection
+The system SHALL let `InvestmentAssemblyPipeline` select registered broker source flows from opaque self-directed source inputs, import raw broker facts, and resolve security support once per imported source.
 
-#### Scenario: Self-directed selection
-- **WHEN** a calculation selects self-directed investment
-- **THEN** it continues to use its existing IBKR assembly configuration and consolidation behavior
+#### Scenario: Selected IBKR broker source
+- **WHEN** a calculation selects self-directed investment with the registered IBKR source input
+- **THEN** the assembly pipeline imports IBKR facts, pairs them with one security-support result, and prepares one `PreparedSource`
+
+### Requirement: R6 Cross-broker source consolidation
+The system SHALL pass all prepared broker sources to `SourceConsolidator` in one call and merge supported trades and positions for the same ISIN into one consolidated security fact.
+
+#### Scenario: Same ISIN from two broker sources
+- **WHEN** two prepared broker sources contain supported facts for the same ISIN
+- **THEN** the consolidator creates one consolidated security fact containing the trades and cutoff positions from both sources
+
+#### Scenario: Same ISIN with different broker display metadata
+- **WHEN** a later broker source reports a different ticker, name, or currency for an already consolidated ISIN
+- **THEN** the consolidator retains the first source's display metadata, merges the facts, and returns an `INFO` issue describing the difference

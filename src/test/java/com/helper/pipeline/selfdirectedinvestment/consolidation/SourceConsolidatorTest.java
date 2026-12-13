@@ -20,7 +20,7 @@ import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportIssueCo
 import com.helper.issue.IssueSeverity;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
 import com.helper.pipeline.selfdirectedinvestment.importer.Position;
-import com.helper.pipeline.selfdirectedinvestment.importer.SourceImportResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -52,13 +52,12 @@ public class SourceConsolidatorTest {
                 acwiConfig,
                 List.of(missingConfigIssue(unsupported)));
         SelfDirectedInvestmentPipelineInput input = new SelfDirectedInvestmentPipelineInput(
-                TaxYear.of(2025),
                 List.of(
                         new CarryForwardSnapshot(TaxYear.of(2025), acwi, new BigDecimal("10"), new BigDecimal("100")),
                         new CarryForwardSnapshot(TaxYear.of(2025), unsupported, new BigDecimal("5"), new BigDecimal("50"))));
 
         SourceConsolidationResult result = new SourceConsolidator().consolidate(
-                List.of(firstSource, secondSource), input);
+                TaxYear.of(2025), List.of(firstSource, secondSource), input);
 
         assertEquals(1, result.securities().size());
         ConsolidatedSecurityFacts consolidated = result.securities().get(0);
@@ -77,6 +76,7 @@ public class SourceConsolidatorTest {
     public void consolidate_createsZeroSnapshotAndInfoIssueWhenPositionStatementHasNoSecurityRow() {
         Security acwi = security("IE00B44Z5B48", "ACWI");
         SourceConsolidationResult result = new SourceConsolidator().consolidate(
+                TaxYear.of(2025),
                 List.of(source(
                         List.of(acwi),
                         List.of(),
@@ -84,7 +84,7 @@ public class SourceConsolidatorTest {
                         acwi,
                         config(acwi.getIdentifier()),
                         List.of())),
-                new SelfDirectedInvestmentPipelineInput(TaxYear.of(2025), List.of()));
+                new SelfDirectedInvestmentPipelineInput(List.of()));
 
         ConsolidatedSecurityFacts consolidated = result.securities().get(0);
         assertEquals(0, BigDecimal.ZERO.compareTo(consolidated.holdingSnapshot().getQuantity()));
@@ -96,6 +96,7 @@ public class SourceConsolidatorTest {
     public void consolidate_createsZeroSnapshotWhenPositionStatementWasUnavailable() {
         Security acwi = security("IE00B44Z5B48", "ACWI");
         SourceConsolidationResult result = new SourceConsolidator().consolidate(
+                TaxYear.of(2025),
                 List.of(source(
                         List.of(acwi),
                         List.of(),
@@ -103,10 +104,48 @@ public class SourceConsolidatorTest {
                         acwi,
                         config(acwi.getIdentifier()),
                         List.of())),
-                new SelfDirectedInvestmentPipelineInput(TaxYear.of(2025), List.of()));
+                new SelfDirectedInvestmentPipelineInput(List.of()));
 
         assertEquals(0, BigDecimal.ZERO.compareTo(result.securities().get(0)
                 .holdingSnapshot().getQuantity()));
+    }
+
+    @Test
+    public void consolidate_mergesSameIsinAcrossSourcesAndKeepsFirstSecurityMetadata() {
+        Security firstAcwi = security("IE00B44Z5B48", "ACWI");
+        Security secondAcwi = new Security(
+                "IE00B44Z5B48", "SSAC", "Alternative ACWI name", CurrencyCode.GBP);
+        SecurityConfig config = config(firstAcwi.getIdentifier());
+
+        SourceConsolidationResult result = new SourceConsolidator().consolidate(
+                TaxYear.of(2025),
+                List.of(
+                        source(
+                                List.of(firstAcwi),
+                                List.of(trade("FIRST_BUY", firstAcwi)),
+                                List.of(position("U123", firstAcwi, "4")),
+                                firstAcwi,
+                                config,
+                                List.of()),
+                        source(
+                                List.of(secondAcwi),
+                                List.of(trade("SECOND_BUY", secondAcwi)),
+                                List.of(position("U456", secondAcwi, "6")),
+                                secondAcwi,
+                                config,
+                                List.of())),
+                new SelfDirectedInvestmentPipelineInput(List.of()));
+
+        assertEquals(1, result.securities().size());
+        ConsolidatedSecurityFacts consolidated = result.securities().get(0);
+        assertEquals("ACWI", consolidated.security().getTicker());
+        assertEquals("ACWI fund", consolidated.security().getName());
+        assertEquals(CurrencyCode.USD, consolidated.security().getCurrencyCode());
+        assertEquals(List.of("FIRST_BUY", "SECOND_BUY"),
+                consolidated.trades().stream().map(Trade::getTradeId).toList());
+        assertEquals(0, new BigDecimal("10").compareTo(consolidated.holdingSnapshot().getQuantity()));
+        assertEquals(List.of(SourceConsolidationIssueCode.SECURITY_METADATA_DIFFERENT),
+                result.issues().stream().map(Issue::getCode).toList());
     }
 
     private static PreparedSource source(
@@ -118,7 +157,7 @@ public class SourceConsolidatorTest {
             List<Issue> issues
     ) {
         return new PreparedSource(
-                new SourceImportResult(
+                new SelfDirectedInvestmentSourceResult(
                         securities,
                         trades,
                         positions,

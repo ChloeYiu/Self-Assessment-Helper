@@ -10,10 +10,13 @@ import com.helper.income.implementation.dividend.model.DividendResult;
 import com.helper.issue.Issue;
 import com.helper.pipeline.selfdirectedinvestment.dividend.DividendIssueCode;
 import com.helper.issue.IssueSeverity;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineResult;
 import com.helper.pipeline.TaxPipeline;
 import com.helper.pipeline.TaxPipelineFactory;
 import com.helper.pipeline.TaxPipelineResult;
+import com.helper.pipeline.TaxPipelineCatalog;
+import com.helper.pipeline.TaxPipelineDefinition;
 import com.helper.pipeline.TaxPipelineType;
 import com.helper.support.fx.FxRateProvider;
 import com.helper.support.registry.Registry;
@@ -22,7 +25,6 @@ import com.helper.util.table.TabularDocument;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.Test;
 
 public class TaxCalculatorTest {
@@ -34,20 +36,30 @@ public class TaxCalculatorTest {
                 IssueSeverity.WARNING,
                 "test",
                 Map.of("isin", "IE00B44Z5B48"));
-        TaxPipelineFactory investmentPipelineFactory = registry -> new TaxPipeline() {
-            @Override
-            public TaxPipelineResult run(TaxCalculationRequest request) {
-                return new SelfDirectedInvestmentPipelineResult(List.of(), List.of(dividend), List.of(issue));
-            }
-        };
+        TaxPipelineFactory<SelfDirectedInvestmentPipelineInput> investmentPipelineFactory =
+                (input, registry) -> new TaxPipeline() {
+                    @Override
+                    public TaxPipelineResult run(TaxCalculationRequest request) {
+                        return new SelfDirectedInvestmentPipelineResult(
+                                List.of(), List.of(dividend), List.of(issue));
+                    }
+                };
         Registry registry = new Registry();
         TaxCalculator calculator = new TaxCalculator(
+                new TaxCalculationRequest(
+                        TaxYear.of(2025),
+                        Map.of(
+                                TaxPipelineType.SELF_DIRECTED_INVESTMENT,
+                                new SelfDirectedInvestmentPipelineInput(List.of()))),
                 new FixedFxRateProvider(),
-                Map.of(TaxPipelineType.SELF_DIRECTED_INVESTMENT, investmentPipelineFactory));
-
-        TaxCalculationResult result = calculator.run(
-                new TaxCalculationRequest(TaxYear.of(2025), Set.of(TaxPipelineType.SELF_DIRECTED_INVESTMENT)),
+                new TaxPipelineCatalog(Map.of(
+                        TaxPipelineType.SELF_DIRECTED_INVESTMENT,
+                        new TaxPipelineDefinition<>(
+                                SelfDirectedInvestmentPipelineInput.class,
+                                investmentPipelineFactory))),
                 registry);
+
+        TaxCalculationResult result = calculator.run();
 
         assertEquals(new BigDecimal("12.34"), result.findIncomeResult(IncomeType.FOREIGN_DIVIDENDS)
                 .orElseThrow().getGrossIncome());
