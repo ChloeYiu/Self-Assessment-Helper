@@ -47,7 +47,7 @@ public final class JpmpiMapper {
      * @param document ordered text extracted from one selected PDF
      * @return provider-reported result for that tax pack
      */
-    public JpmpiImportResult map(PdfTextDocument document) {
+    public JpmpiSourceResult map(PdfTextDocument document) {
         List<PdfTextLine> summaryLines = summaryLines(Objects.requireNonNull(document, "document"));
         String accountId = findRequired(ACCOUNT_PATTERN, summaryLines, "account identifier");
         TaxYear taxYear = TaxYear.of(Integer.parseInt(findRequired(TAX_YEAR_PATTERN, summaryLines, "tax year")));
@@ -66,7 +66,7 @@ public final class JpmpiMapper {
                     ISSUE_SOURCE,
                     Map.of("fileName", document.getSourceName().orElse("unknown"))));
         }
-        JpmpiImportResult result = new JpmpiImportResult(
+        JpmpiSourceResult result = new JpmpiSourceResult(
                 PROVIDER_NAME,
                 accountId,
                 taxYear,

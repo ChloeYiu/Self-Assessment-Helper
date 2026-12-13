@@ -1,11 +1,10 @@
 package com.helper.calculations;
 
 import com.helper.pipeline.IncomeAssembler;
-import com.helper.pipeline.managedinvestment.ManagedInvestmentPipeline;
-import com.helper.pipeline.foreignsavings.ForeignSavingsPipeline;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipeline;
 import com.helper.pipeline.TaxPipeline;
-import com.helper.pipeline.TaxPipelineFactory;
+import com.helper.pipeline.TaxPipelineInput;
+import com.helper.pipeline.TaxPipelineCatalog;
+import com.helper.pipeline.TaxPipelineDefinition;
 import com.helper.pipeline.TaxPipelineResult;
 import com.helper.pipeline.TaxPipelineType;
 import com.helper.support.fx.FxRateProvider;
@@ -13,7 +12,6 @@ import com.helper.support.registry.Registry;
 import com.helper.support.registry.RegistryKeys;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -24,69 +22,60 @@ import java.util.Set;
  * It runs selected registered tax-pipeline domains with shared run resources.
  */
 public class TaxCalculator {
-    private static final Path DEFAULT_IBKR_CONFIG_PATH = Path.of("config/ibkr-flex.properties");
-    private static final Map<TaxPipelineType, TaxPipelineFactory> PIPELINE_FACTORIES_BY_TYPE = Map.of(
-            TaxPipelineType.SELF_DIRECTED_INVESTMENT,
-            SelfDirectedInvestmentPipeline::new,
-            TaxPipelineType.MANAGED_INVESTMENT,
-            ManagedInvestmentPipeline::new,
-            TaxPipelineType.FOREIGN_SAVINGS,
-            ForeignSavingsPipeline::new);
-
+    private final TaxCalculationRequest request;
     private final FxRateProvider fxRateProvider;
-    private final Map<TaxPipelineType, TaxPipelineFactory> pipelineFactoriesByType;
+    private final TaxPipelineCatalog pipelineCatalog;
+    private final Registry registry;
 
-    /** Creates the calculator with the application's registered category factories. */
-    public TaxCalculator() {
-        this(new FxRateProvider(), PIPELINE_FACTORIES_BY_TYPE);
+    /** Creates one calculator run using the application's default pipeline catalog. */
+    public TaxCalculator(TaxCalculationRequest request) {
+        this(request, new FxRateProvider(), TaxPipelineCatalog.defaultCatalog(), new Registry());
+    }
+
+    /** Creates one calculator run using the supplied top-level pipeline catalog. */
+    public TaxCalculator(TaxCalculationRequest request, TaxPipelineCatalog pipelineCatalog) {
+        this(request, new FxRateProvider(), pipelineCatalog, new Registry());
     }
 
     TaxCalculator(
+            TaxCalculationRequest request,
             FxRateProvider fxRateProvider,
-            Map<TaxPipelineType, TaxPipelineFactory> pipelineFactoriesByType
+            TaxPipelineCatalog pipelineCatalog,
+            Registry registry
     ) {
+        this.request = Objects.requireNonNull(request, "request");
         this.fxRateProvider = Objects.requireNonNull(fxRateProvider, "fxRateProvider");
-        this.pipelineFactoriesByType = Map.copyOf(Objects.requireNonNull(
-                pipelineFactoriesByType, "pipelineFactoriesByType"));
+        this.pipelineCatalog = Objects.requireNonNull(pipelineCatalog, "pipelineCatalog");
+        this.registry = Objects.requireNonNull(registry, "registry");
     }
 
-    /** Returns the top-level pipeline domains registered in this application instance. */
+    /**
+     * Returns the top-level pipeline domains defined for this application
+     * instance.
+     */
     public Set<TaxPipelineType> getAvailablePipelineTypes() {
-        return pipelineFactoriesByType.keySet();
+        return pipelineCatalog.getPipelineTypes();
     }
 
-    /** Runs every selected category with the local default IBKR Flex configuration. */
-    public TaxCalculationResult run(TaxCalculationRequest request)
+    /** Runs every pipeline selected for this calculator instance. */
+    public TaxCalculationResult run()
             throws IOException, InterruptedException {
-        Registry registry = new Registry();
-        registry.put(RegistryKeys.IBKR_CONFIG_PATH, DEFAULT_IBKR_CONFIG_PATH);
-        return run(request, registry);
+        validatePipelineInputs();
+        initializeSharedResources();
+        return runPipelinesAndAssembleIncome();
     }
 
-    /** Runs every selected category using the caller-supplied run registry. */
-    public TaxCalculationResult run(TaxCalculationRequest request, Registry registry)
-            throws IOException, InterruptedException {
-        Objects.requireNonNull(request, "request");
-        Objects.requireNonNull(registry, "registry");
-        validateRequestedPipelineTypes(request);
-        initializeRegistry(request, registry);
-        return runAndAssembleSelectedPipelines(request, registry, pipelineFactoriesByType);
-    }
-
-    private void validateRequestedPipelineTypes(TaxCalculationRequest request) {
-        for (TaxPipelineType pipelineType : request.selectedPipelineTypes()) {
-            if (!pipelineFactoriesByType.containsKey(pipelineType)) {
-                throw new IllegalArgumentException("pipeline type is not registered: " + pipelineType);
-            }
+    private void validatePipelineInputs() {
+        for (Map.Entry<TaxPipelineType, TaxPipelineInput> entry : request.pipelineInputs().entrySet()) {
+            TaxPipelineType pipelineType = entry.getKey();
+            TaxPipelineInput pipelineInput = entry.getValue();
+            TaxPipelineDefinition<?> definition = pipelineCatalog.getDefinition(pipelineType);
+            definition.validateInput(pipelineInput);
         }
     }
 
-    private void initializeRegistry(TaxCalculationRequest request, Registry registry)
+    private void initializeSharedResources()
             throws IOException, InterruptedException {
-        if (request.selectedPipelineTypes().contains(TaxPipelineType.SELF_DIRECTED_INVESTMENT)
-                && !registry.contains(RegistryKeys.IBKR_CONFIG_PATH)) {
-            registry.put(RegistryKeys.IBKR_CONFIG_PATH, DEFAULT_IBKR_CONFIG_PATH);
-        }
         if (!registry.contains(RegistryKeys.MONTHLY_FX_RATE_DOCUMENT)) {
             registry.put(
                     RegistryKeys.MONTHLY_FX_RATE_DOCUMENT,
@@ -99,17 +88,14 @@ public class TaxCalculator {
         }
     }
 
-    private static TaxCalculationResult runAndAssembleSelectedPipelines(
-            TaxCalculationRequest request,
-            Registry registry,
-            Map<TaxPipelineType, TaxPipelineFactory> pipelineFactoriesByType
-    ) throws IOException, InterruptedException {
+    private TaxCalculationResult runPipelinesAndAssembleIncome()
+            throws IOException, InterruptedException {
         IncomeAssembler assembler = new IncomeAssembler(request.taxYear());
 
-        for (TaxPipelineType pipelineType : request.selectedPipelineTypes()) {
-            TaxPipeline pipeline = Objects.requireNonNull(
-                    pipelineFactoriesByType.get(pipelineType).create(registry),
-                    "taxPipeline");
+        for (TaxPipelineType pipelineType : request.pipelineInputs().keySet()) {
+            TaxPipelineDefinition<?> definition = pipelineCatalog.getDefinition(pipelineType);
+            TaxPipelineInput pipelineInput = request.pipelineInputs().get(pipelineType);
+            TaxPipeline pipeline = definition.createPipeline(pipelineInput, registry);
             TaxPipelineResult result = pipeline.run(request);
             assembler.add(result);
         }

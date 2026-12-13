@@ -1,28 +1,27 @@
 package com.helper.pipeline.managedinvestment;
 
-import com.helper.util.pdf.Pdf;
-import java.util.List;
+import com.helper.pipeline.TaxPipelineInput;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * Selected managed-investment source PDFs for one calculation run.
+ * Selected managed-investment source inputs for one calculation run.
  *
- * <p>A CLI can create this input from local paths. A web UI can create it from uploaded bytes.
- * Both paths preserve the source filename for provider evidence and user-facing issues.</p>
+ * <p>Each provider-specific input keeps its document, API, or other acquisition details inside
+ * that source's boundary.</p>
  */
-public final class ManagedInvestmentPipelineInput {
-    private final List<Pdf> pdfs;
+public final class ManagedInvestmentPipelineInput implements TaxPipelineInput {
+    private final Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs;
 
-    /** Creates a run input from selected PDF source documents. */
-    public ManagedInvestmentPipelineInput(List<Pdf> pdfs) {
-        this.pdfs = List.copyOf(Objects.requireNonNull(pdfs, "pdfs"));
-        if (pdfs.isEmpty()) {
-            throw new IllegalArgumentException("pdfs must not be empty");
-        }
+    /** Creates a run input from source-specific selected inputs. */
+    public ManagedInvestmentPipelineInput(
+            Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs
+    ) {
+        this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
     }
 
-    /** Returns the selected source documents. */
-    public List<Pdf> getPdfs() {
-        return pdfs;
+    /** Returns selected opaque inputs keyed by managed-investment source. */
+    public Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> getSourceInputs() {
+        return sourceInputs;
     }
 }

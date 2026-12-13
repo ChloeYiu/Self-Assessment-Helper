@@ -13,7 +13,7 @@ import java.util.Objects;
  * <p>The dates identify the range requested from the provider. They do not prove
  * that the provider supplied a complete holdings history for that range.</p>
  */
-public class SourceImportResult {
+public class SelfDirectedInvestmentSourceResult {
     private final List<Security> securities;
     private final List<Trade> trades;
     private final List<Position> positions;
@@ -22,7 +22,7 @@ public class SourceImportResult {
     private final List<Issue> issues;
 
     /** Creates imported source facts, positions, and non-fatal provider issues. */
-    public SourceImportResult(
+    public SelfDirectedInvestmentSourceResult(
             List<Security> securities,
             List<Trade> trades,
             List<Position> positions,

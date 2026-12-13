@@ -3,8 +3,8 @@ package com.helper.pipeline;
 import com.helper.support.registry.Registry;
 import java.io.IOException;
 
-/** Creates one registry-bound income-category pipeline for a tax calculation run. */
+/** Creates one top-level pipeline from its typed input and shared run resources. */
 @FunctionalInterface
-public interface TaxPipelineFactory {
-    TaxPipeline create(Registry registry) throws IOException;
+public interface TaxPipelineFactory<I extends TaxPipelineInput> {
+    TaxPipeline create(I input, Registry registry) throws IOException;
 }

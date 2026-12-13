@@ -1,95 +1,134 @@
 package com.helper.pipeline.selfdirectedinvestment.assembly;
 
+import com.helper.config.TaxYear;
 import com.helper.income.config.SecurityConfigEnums.DividendCalculationMethodType;
 import com.helper.income.config.SecurityConfigs;
+import com.helper.issue.Issue;
+import com.helper.issue.IssueSeverity;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentIssueCode;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.PreparedSource;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
-import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImportInput;
-import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImporter;
-import com.helper.pipeline.selfdirectedinvestment.importer.SourceImportResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrSelfDirectedInvestmentSourceFactory;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResolver;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResult;
+import com.helper.pipeline.source.SourceFactory;
+import com.helper.pipeline.source.SourceFactoryDispatcher;
+import com.helper.pipeline.source.SourceFlow;
 import java.io.IOException;
-import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
-/** Coordinates one IBKR source import, support resolution, and consolidation for one tax run. */
+/** Coordinates broker imports, support resolution, and cross-broker consolidation for one tax run. */
 public class InvestmentAssemblyPipeline {
-    private final Path ibkrConfigPath;
-    private final IbkrImporter ibkrImporter;
+    private static final String ISSUE_SOURCE = "investment-assembly-pipeline";
+    private static final Map<SelfDirectedInvestmentSource, SourceFactory<
+            SelfDirectedInvestmentSourceInput,
+            SelfDirectedInvestmentSourceResult>> SOURCE_FACTORIES_BY_SOURCE = Map.of(
+                    SelfDirectedInvestmentSource.IBKR,
+                    new IbkrSelfDirectedInvestmentSourceFactory());
+
     private final SecurityConfigs securityConfigs;
     private final Set<DividendCalculationMethodType> executableDividendMethods;
+    private final SourceFactoryDispatcher<
+            SelfDirectedInvestmentSource,
+            SelfDirectedInvestmentSourceInput,
+            SelfDirectedInvestmentSourceResult> sourceFactoryDispatcher;
     private final SecuritySupportResolver securitySupportResolver;
     private final SourceConsolidator sourceConsolidator;
 
-    /**
-     * Creates the initial assembly pipeline for one selected IBKR configuration.
-     *
-     * @param ibkrConfigPath selected account's local IBKR Flex configuration
-     * @throws IOException when the fixed security configuration cannot be read
-     */
-    public InvestmentAssemblyPipeline(Path ibkrConfigPath) throws IOException {
+    /** Creates the assembly pipeline with the application's registered broker source factories. */
+    public InvestmentAssemblyPipeline() throws IOException {
         this(
-                Objects.requireNonNull(ibkrConfigPath, "ibkrConfigPath"),
-                new IbkrImporter(),
                 SecurityConfigs.load(),
                 Set.of(DividendCalculationMethodType.NON_UK_ACCUMULATING_FUND),
+                SOURCE_FACTORIES_BY_SOURCE,
                 new SecuritySupportResolver(),
                 new SourceConsolidator());
     }
 
     /**
-     * Creates the investment-assembly coordinator for one configured IBKR source.
+     * Creates the investment-assembly coordinator from shared tax configuration and broker factories.
      *
-     * @param ibkrConfigPath IBKR Flex configuration path
-     * @param ibkrImporter IBKR provider importer
      * @param securityConfigs tax treatment configuration by ISIN
      * @param executableDividendMethods dividend methods executable in this application path
+     * @param sourceFactories broker source factories registered for this pipeline
      * @param securitySupportResolver security support resolver
      * @param sourceConsolidator source fact consolidator
      */
     public InvestmentAssemblyPipeline(
-            Path ibkrConfigPath,
-            IbkrImporter ibkrImporter,
             SecurityConfigs securityConfigs,
             Set<DividendCalculationMethodType> executableDividendMethods,
+            Map<SelfDirectedInvestmentSource, SourceFactory<
+                    SelfDirectedInvestmentSourceInput,
+                    SelfDirectedInvestmentSourceResult>> sourceFactories,
             SecuritySupportResolver securitySupportResolver,
             SourceConsolidator sourceConsolidator
     ) {
-        this.ibkrConfigPath = Objects.requireNonNull(ibkrConfigPath, "ibkrConfigPath");
-        this.ibkrImporter = Objects.requireNonNull(ibkrImporter, "ibkrImporter");
         this.securityConfigs = Objects.requireNonNull(securityConfigs, "securityConfigs");
         this.executableDividendMethods = Set.copyOf(
                 Objects.requireNonNull(executableDividendMethods, "executableDividendMethods"));
+        this.sourceFactoryDispatcher = new SourceFactoryDispatcher<>(Objects.requireNonNull(
+                sourceFactories, "sourceFactories"));
         this.securitySupportResolver = Objects.requireNonNull(securitySupportResolver, "securitySupportResolver");
         this.sourceConsolidator = Objects.requireNonNull(sourceConsolidator, "sourceConsolidator");
     }
 
     /**
-     * Imports, resolves, and consolidates facts for one tax run using the shared account horizon.
+     * Imports every selected broker, resolves support for each raw import, and consolidates once.
      *
-     * @param input shared tax-year input and opening state
+     * @param taxYear tax year that determines source coverage and holding boundaries
+     * @param input shared opening state and broker-specific import inputs
      * @return consolidated facts and non-fatal review issues
      * @throws IOException when a configured provider source cannot be read
      * @throws InterruptedException when provider retrieval is interrupted
      */
-    public SourceConsolidationResult assemble(SelfDirectedInvestmentPipelineInput input)
+    public SourceConsolidationResult assemble(TaxYear taxYear, SelfDirectedInvestmentPipelineInput input)
             throws IOException, InterruptedException {
-        SelfDirectedInvestmentPipelineInput taxInput = Objects.requireNonNull(input, "input");
-        SourceImportResult importResult = ibkrImporter.importSource(new IbkrImportInput(
-                ibkrConfigPath,
-                taxInput.getTaxYear().getStartDate().minusMonths(6),
-                taxInput.getTaxYear().getEndDate().plusMonths(1)));
-        SecuritySupportResult supportResult = securitySupportResolver.resolveDividendSupport(
-                importResult.getSecurities(),
-                securityConfigs,
-                executableDividendMethods);
-        return sourceConsolidator.consolidate(
-                List.of(new PreparedSource(importResult, supportResult)),
-                taxInput);
+        Objects.requireNonNull(taxYear, "taxYear");
+        Objects.requireNonNull(input, "input");
+        List<PreparedSource> preparedSources = new ArrayList<>();
+        List<Issue> assemblyIssues = new ArrayList<>();
+
+        for (Map.Entry<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> entry
+                : input.getSourceInputs().entrySet()) {
+            Optional<SourceFlow<SelfDirectedInvestmentSourceResult>> sourceFlow = sourceFactoryDispatcher.createSourceFlow(
+                    entry.getKey(), entry.getValue());
+            if (sourceFlow.isEmpty()) {
+                assemblyIssues.add(unregisteredSourceIssue(entry.getKey()));
+                continue;
+            }
+            for (SelfDirectedInvestmentSourceResult importResult : sourceFlow.get().runImport()) {
+                SecuritySupportResult supportResult = securitySupportResolver.resolveDividendSupport(
+                        importResult.getSecurities(),
+                        securityConfigs,
+                        executableDividendMethods);
+                preparedSources.add(new PreparedSource(importResult, supportResult));
+            }
+        }
+
+        SourceConsolidationResult consolidatedResult = sourceConsolidator.consolidate(
+                taxYear, preparedSources, input);
+        assemblyIssues.addAll(consolidatedResult.issues());
+        return new SourceConsolidationResult(
+                consolidatedResult.taxYear(),
+                consolidatedResult.securities(),
+                assemblyIssues);
+    }
+
+    private static Issue unregisteredSourceIssue(SelfDirectedInvestmentSource source) {
+        return new Issue(
+                SelfDirectedInvestmentIssueCode.SOURCE_NOT_REGISTERED,
+                IssueSeverity.ERROR,
+                ISSUE_SOURCE,
+                Map.of("source", source.name()));
     }
 }

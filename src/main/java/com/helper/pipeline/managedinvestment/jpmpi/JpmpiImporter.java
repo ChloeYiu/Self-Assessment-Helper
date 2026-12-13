@@ -29,7 +29,7 @@ public final class JpmpiImporter {
      * @return provider-reported tax facts for that pack
      * @throws IOException if the selected PDF cannot be read
      */
-    public JpmpiImportResult importSource(Pdf pdf) throws IOException {
+    public JpmpiSourceResult importSource(Pdf pdf) throws IOException {
         PdfTextDocument textDocument = pdfProvider.loadTextDocument(Objects.requireNonNull(pdf, "pdf"));
         return mapper.map(textDocument);
     }

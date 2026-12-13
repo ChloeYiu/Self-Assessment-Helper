@@ -8,10 +8,10 @@ import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidat
 import com.helper.pipeline.selfdirectedinvestment.dividend.InvestmentDividendPipeline;
 import com.helper.pipeline.selfdirectedinvestment.dividend.InvestmentDividendResult;
 import com.helper.support.registry.Registry;
-import com.helper.support.registry.RegistryKeys;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Prepares self-directed investment sources from one shared investment assembly pass.
@@ -20,21 +20,24 @@ import java.util.List;
  * same consolidated source result before this pipeline returns its result.</p>
  */
 public final class SelfDirectedInvestmentPipeline implements TaxPipeline {
+    private final SelfDirectedInvestmentPipelineInput input;
     private final InvestmentAssemblyPipeline assemblyPipeline;
     private final InvestmentDividendPipeline dividendPipeline;
 
-    /** Creates the registry-bound investment pipeline for the selected IBKR configuration. */
-    public SelfDirectedInvestmentPipeline(Registry registry) throws IOException {
-        this.assemblyPipeline = new InvestmentAssemblyPipeline(
-                registry.require(RegistryKeys.IBKR_CONFIG_PATH));
-        this.dividendPipeline = new InvestmentDividendPipeline(registry);
+    /** Creates the investment pipeline for the selected broker-source inputs. */
+    public SelfDirectedInvestmentPipeline(SelfDirectedInvestmentPipelineInput input, Registry registry)
+            throws IOException {
+        Registry runRegistry = Objects.requireNonNull(registry, "registry");
+        this.input = Objects.requireNonNull(input, "input");
+        this.assemblyPipeline = new InvestmentAssemblyPipeline();
+        this.dividendPipeline = new InvestmentDividendPipeline(runRegistry);
     }
 
     @Override
     public SelfDirectedInvestmentPipelineResult run(TaxCalculationRequest request)
             throws IOException, InterruptedException {
-        SourceConsolidationResult sourceResult = assemblyPipeline.assemble(
-                new SelfDirectedInvestmentPipelineInput(request.taxYear(), List.of()));
+        TaxCalculationRequest calculationRequest = Objects.requireNonNull(request, "request");
+        SourceConsolidationResult sourceResult = assemblyPipeline.assemble(calculationRequest.taxYear(), input);
         InvestmentDividendResult dividendResult = dividendPipeline.prepare(sourceResult);
         List<Issue> issues = new ArrayList<>(sourceResult.issues());
         issues.addAll(dividendResult.issues());

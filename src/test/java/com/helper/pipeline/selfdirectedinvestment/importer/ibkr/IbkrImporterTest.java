@@ -8,7 +8,7 @@ import com.helper.ingestion.trade.ibkr.IbkrTestFixtures;
 import com.helper.ingestion.trade.ibkr.IbkrTradeExtractor;
 import com.helper.ingestion.trade.ibkr.IbkrFlexStatementMapper;
 import com.helper.ingestion.trade.ibkr.IbkrPositionExtractor;
-import com.helper.pipeline.selfdirectedinvestment.importer.SourceImportResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
 import com.helper.util.api.MockHttpClient;
 import com.helper.util.table.TabularDocument;
 import java.math.BigDecimal;
@@ -39,7 +39,7 @@ public class IbkrImporterTest {
                 new IbkrTradeExtractor(),
                 new IbkrPositionExtractor());
 
-        SourceImportResult result = importer.importSource(new IbkrImportInput(null, startDate, endDate));
+        SelfDirectedInvestmentSourceResult result = importer.importSource(new IbkrImportInput(null, startDate, endDate));
 
         assertEquals(startDate, result.getRequestedStartDate());
         assertEquals(endDate, result.getRequestedEndDate());

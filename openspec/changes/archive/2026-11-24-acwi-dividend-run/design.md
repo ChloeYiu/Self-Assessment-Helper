@@ -18,75 +18,92 @@ The ACWI run receives account configuration, tax year, CG carry-forward state, a
 
 ## Proposed architecture — I007 / D010
 
+### Top-level tax-calculation pipelines
+
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
-    Request(["TaxCalculationRequest.java<br/>tax year + selected top-level pipelines"])
-    Registry(["Registry.java<br/>IBKR configuration and shared FX data"])
+    Request(["TaxCalculationRequest.java<br/>tax year and selected pipeline types"])
+    Registry(["Registry.java<br/>source inputs, source configuration, FX documents"])
+    Result(["TaxCalculationResult.java<br/>income results and combined issues"])
 
-    subgraph TaxCalculator["TaxCalculator.java — coordinates one complete tax calculation"]
+    subgraph Calculator["TaxCalculator.java<br/>initializes shared resources and coordinates selected pipelines"]
         direction TB
-        subgraph Investment["SelfDirectedInvestmentPipeline.java — prepares one self-directed investment source"]
-            direction TB
-            Assembly["InvestmentAssemblyPipeline.java<br/>imports and consolidates investment facts"]
-            Sources(["SourceConsolidationResult.java<br/>consolidated securities, trades, snapshots, issues"])
-            DividendPipeline["InvestmentDividendPipeline.java<br/>prepares investment dividend sources"]
-            DividendResult(["InvestmentDividendResult.java<br/>prepared Dividend sources + issues"])
-            CapitalGainPipeline["InvestmentCapitalGainPipeline.java (future)<br/>prepares investment CG sources"]
-            InvestmentResult(["InvestmentPipelineResult.java<br/>prepared investment sources + issues"])
+        SelfDirected["SelfDirectedInvestmentPipeline.java<br/>broker-imported investment facts"]
+        Managed["ManagedInvestmentPipeline.java<br/>provider-reported managed investment totals"]
+        ForeignSavings["ForeignSavingsPipeline.java<br/>foreign bank-interest facts"]
+        SelfDirectedResult(["SelfDirectedInvestmentPipelineResult.java"])
+        ManagedResult(["ManagedInvestmentPipelineResult.java"])
+        ForeignSavingsResult(["ForeignSavingsPipelineResult.java"])
+        Assembler["IncomeAssembler.java<br/>adds each result to the relevant income aggregate"]
 
-            Assembly --> Sources
-            Sources --> DividendPipeline
-            DividendPipeline --> DividendResult
-            DividendResult --> InvestmentResult
-            Sources --> CapitalGainPipeline
-            CapitalGainPipeline --> InvestmentResult
-        end
-
-        Savings["SavingsPipeline.java (future)<br/>prepares saving sources"]
-        SavingsResult(["SavingsPipelineResult.java (proposed)<br/>prepared saving sources + issues"])
-        Rent["RentPipeline.java (future)<br/>prepares rent sources"]
-        RentResult(["RentPipelineResult.java (proposed)<br/>prepared rent sources + issues"])
-
-        IncomeAssembler["IncomeAssembler.java<br/>adds prepared sources into income aggregates"]
-        DividendIncome["DividendIncome.java<br/>aggregates Dividend sources"]
-        CapitalGainIncome["CapitalGainIncome.java (future)<br/>aggregates capital-gain sources"]
-        SavingIncome["SavingIncome.java<br/>aggregates Saving sources"]
-        RentIncome["RentARoomIncome.java<br/>aggregates rent sources"]
-
-        Savings --> SavingsResult
-        Rent --> RentResult
-        InvestmentResult --> IncomeAssembler
-        SavingsResult --> IncomeAssembler
-        RentResult --> IncomeAssembler
-        IncomeAssembler --> DividendIncome
-        IncomeAssembler --> CapitalGainIncome
-        IncomeAssembler --> SavingIncome
-        IncomeAssembler --> RentIncome
+        SelfDirected --> SelfDirectedResult --> Assembler
+        Managed --> ManagedResult --> Assembler
+        ForeignSavings --> ForeignSavingsResult --> Assembler
     end
 
-    Result(["TaxCalculationResult.java<br/>combined income results + issues"])
+    Request --> SelfDirected
+    Request --> Managed
+    Request --> ForeignSavings
+    Registry --> SelfDirected
+    Registry --> Managed
+    Registry --> ForeignSavings
+    Assembler --> Result
 
-    Request --> Investment
-    Registry --> Investment
-    Request --> Savings
-    Request --> Rent
-    DividendIncome --> Result
-    CapitalGainIncome --> Result
-    SavingIncome --> Result
-    RentIncome --> Result
-
-    style TaxCalculator fill:#111827,stroke:#6b7280,color:#ffffff
-    style Investment fill:#1f2937,stroke:#94a3b8,color:#ffffff
-    style Savings fill:#26313f,stroke:#94a3b8,color:#ffffff
-    style Rent fill:#303b49,stroke:#94a3b8,color:#ffffff
-    style IncomeAssembler fill:#475569,stroke:#cbd5e1,color:#ffffff
-    style DividendIncome fill:#334155,stroke:#cbd5e1,color:#ffffff
-    style CapitalGainIncome fill:#334155,stroke:#cbd5e1,color:#ffffff
-    style SavingIncome fill:#334155,stroke:#cbd5e1,color:#ffffff
-    style RentIncome fill:#334155,stroke:#cbd5e1,color:#ffffff
-
+    classDef worker fill:#334155,stroke:#94a3b8,color:#ffffff
+    classDef data fill:#475569,stroke:#cbd5e1,color:#ffffff
+    class SelfDirected,Managed,ForeignSavings,Assembler worker
+    class Request,Registry,SelfDirectedResult,ManagedResult,ForeignSavingsResult,Result data
+    style Calculator fill:#111827,stroke:#6b7280,color:#ffffff
 ```
+
+`UK_SAVINGS` exists in `TaxPipelineType`, but no `UkSavingsPipeline` is registered yet, so it is deliberately absent from this current-state diagram.
+
+### Self-directed investment pipeline
+
+```mermaid
+%%{init: {"flowchart": {"curve": "linear"}} }%%
+flowchart TD
+    Request(["TaxCalculationRequest.java<br/>tax year"])
+    Registry(["Registry.java<br/>IBKR configuration and shared FX data"])
+    Result(["SelfDirectedInvestmentPipelineResult.java<br/>UK dividends, foreign dividends, issues"])
+
+    subgraph Pipeline["SelfDirectedInvestmentPipeline.java<br/>runs one shared investment assembly pass"]
+        direction TB
+        subgraph Assembly["InvestmentAssemblyPipeline.java<br/>imports, resolves support, and consolidates"]
+            direction TB
+            Importer["IbkrImporter.java<br/>imports securities, trades, positions, and issues"]
+            ImportResult(["SourceImportResult.java<br/>raw broker facts"])
+            Resolver["SecuritySupportResolver.java<br/>selects configured dividend support"]
+            SupportResult(["SecuritySupportResult.java<br/>supported securities, configuration, issues"])
+            Prepared(["PreparedSource.java<br/>pairs one import with its support result"])
+            Consolidator["SourceConsolidator.java<br/>groups supported facts by ISIN"]
+            ConsolidationResult(["SourceConsolidationResult.java<br/>consolidated securities and issues"])
+
+            Importer --> ImportResult --> Resolver --> SupportResult --> Prepared --> Consolidator --> ConsolidationResult
+            ImportResult --> Prepared
+        end
+
+        DividendPipeline["InvestmentDividendPipeline.java<br/>prepares dividend sources by configured method"]
+        DividendResult(["InvestmentDividendResult.java<br/>prepared dividends and issues"])
+
+        ConsolidationResult --> DividendPipeline --> DividendResult
+    end
+
+    Request --> Importer
+    Registry --> Importer
+    Registry --> DividendPipeline
+    DividendResult --> Result
+
+    classDef worker fill:#334155,stroke:#94a3b8,color:#ffffff
+    classDef data fill:#475569,stroke:#cbd5e1,color:#ffffff
+    class Importer,Resolver,Consolidator,DividendPipeline worker
+    class Request,Registry,ImportResult,SupportResult,Prepared,ConsolidationResult,DividendResult,Result data
+    style Pipeline fill:#111827,stroke:#6b7280,color:#ffffff
+    style Assembly fill:#1f2937,stroke:#94a3b8,color:#ffffff
+```
+
+`SelfDirectedInvestmentPipeline` currently creates `SelfDirectedInvestmentPipelineInput` from the request tax year with an empty carry-forward list, passes it to `InvestmentAssemblyPipeline`, then combines the assembly and dividend issues into its public result. A future capital-gain branch will consume the same `SourceConsolidationResult`; it is not implemented today.
 
 ## IBKR Flex ingestion design
 
@@ -129,7 +146,7 @@ flowchart TD
 
 The provider performs the Flex Web Service I/O, date truncation, request splitting, pacing, and API-status mapping. Invalid date ranges, unavailable future-only ranges, non-`1003` Flex failures, invalid XML, and invalid table values fail the import. A `1003` unavailable statement range becomes an `INFO` issue and contributes no XML rows. This keeps API-specific behaviour within the importer boundary while letting later source assembly work only with `SourceImportResult`.
 
-`TaxPipelineInput` is the shared runtime request. It carries the tax year and CG carry-forward state; it does not carry security holding snapshots, provider configuration, or credentials. At the application boundary, a caller selects a top-level pipeline domain such as `INVESTMENT`, not an eventual income category such as `DIVIDENDS`. `SelfDirectedInvestmentPipeline` owns one shared investment assembly pass, prepares today’s dividend sources and later capital-gain sources, and returns one domain result. `IncomeAssembler` then adds that result's sources to their appropriate category aggregates, including `DividendIncome` and future `CapitalGainIncome`. For the initial ACWI delivery, `InvestmentAssemblyPipeline` receives one explicit IBKR configuration path and owns its `IbkrImporter`, fixed `SecurityConfigs`, executable dividend methods, `SecuritySupportResolver`, and `SourceConsolidator`. It derives the shared trade horizon and snapshot boundary directly from the tax year: 6 October before the tax year through 5 May after it, with the first requested date, 6 October, also used for the Positions query. An IBKR import always requests both Activity and Positions statements, so callers cannot supply a different cutoff. `IbkrImporter` retrieves the account-wide Open Positions statement as part of its normal import work, retains it as source evidence, and returns normalized provider-neutral `Position` facts in `SourceImportResult` alongside securities and trades. It needs no separate opening-position importer or pipeline. It exposes `getActivityStatementsXml(fromDate, toDate)` and `getPositionStatementXml(positionDate)` so the importer can request trades and the one-day cutoff without receiving either configured query ID. The provider remains generic: it retrieves XML, applies date limits and pacing, and maps Flex API failures; it does not know `OpenPosition` fields or create domain facts. `IbkrFlexStatementMapper` combines Activity and Positions XML into one IBKR-only `TabularDocument` with `Trades`, `Securities`, and `OpenPositions` tables. `IbkrSecurityExtractor`, `IbkrTradeExtractor`, and `IbkrPositionExtractor` each read their table and return normalized facts; only `Position` leaves the importer for position data. It carries a raw position's source, account, ISIN, quantity, cutoff date, and statement provenance. `SourceConsolidator` filters those facts to supported ISINs, groups them by ISIN, and creates one broker-neutral `SecurityHoldingSnapshot` baseline from the selected positions. It combines quantities from distinct selected source accounts at the same cutoff. If no supported position row is returned, including after a recoverable Positions `1003`, it creates a zero snapshot and retains the relevant `INFO` issue. It must reject duplicate imports, conflicting identities, or mismatched cutoffs rather than silently double count. This replaces manually supplied IBKR snapshots. `IbkrApiProvider` partitions the longer trade horizon into adjacent requests of at most 365 days and returns their raw statements in chronological order. Before issuing requests, it truncates a requested end date to the previous New York weekday because Activity Flex Query data is available only through the previous business day. A wholly future range fails locally; a past `1003` yields no XML and therefore zero `Position` rows for that request, plus an `INFO` issue. The weekday rule does not model IBKR holidays. A direct Flex request successfully retrieved a 1 December 2025–31 May 2026 report on 14 October 2026, verifying the configured query and explicit-date override. Earlier 1003 responses for older chunks establish only that those statement requests were unavailable; they do not establish a transport range limit. `IbkrImporter` does not decide whether a security is tax-supported or which calculations should run. The recoverable `1003` Flex API status becomes a local issue; other Flex API-status failures, retrieval, HTTP, parsing, and extraction failures propagate as exceptions. `SecuritySupportResolver` produces support decisions and review issues from the aggregated import. `PreparedSource` is a tuple-like internal input that pairs unchanged provider facts with its support decision. `SourceConsolidator` returns `SourceConsolidationResult`; it does not return prepared sources downstream. Each `ConsolidatedSecurityFacts` contains its security, configured tax treatment, all matching source trades, one consolidated holding snapshot, and one optional CG carry-forward snapshot. `SourceConsolidationResult` also contains the consolidated review issues. Unsupported securities stay outside the calculation input. Coverage and account policies remain under D005/D006/D010. An incomplete source is a review or incomplete outcome, not proof of empty activity. When a second provider is actually onboarded, user-selected source requests will produce the same normalized facts; support and consolidation stages remain unchanged.
+`SelfDirectedInvestmentPipelineInput` is the shared runtime request. It carries the tax year and CG carry-forward state; it does not carry security holding snapshots, provider configuration, or credentials. At the application boundary, a caller selects a top-level pipeline type such as `SELF_DIRECTED_INVESTMENT`, `MANAGED_INVESTMENT`, or `FOREIGN_SAVINGS`, not an eventual income category such as `FOREIGN_DIVIDENDS`. `SelfDirectedInvestmentPipeline` owns one shared investment assembly pass, prepares today’s dividend sources and later capital-gain sources, and returns one domain result. `IncomeAssembler` then adds that result's sources to their appropriate category aggregates, including `DividendIncome` and future `CapitalGainIncome`. For the initial ACWI delivery, `InvestmentAssemblyPipeline` receives one explicit IBKR configuration path and owns its `IbkrImporter`, fixed `SecurityConfigs`, executable dividend methods, `SecuritySupportResolver`, and `SourceConsolidator`. It derives the shared trade horizon and snapshot boundary directly from the tax year: 6 October before the tax year through 5 May after it, with the first requested date, 6 October, also used for the Positions query. An IBKR import always requests both Activity and Positions statements, so callers cannot supply a different cutoff. `IbkrImporter` retrieves the account-wide Open Positions statement as part of its normal import work, retains it as source evidence, and returns normalized provider-neutral `Position` facts in `SourceImportResult` alongside securities and trades. It needs no separate opening-position importer or pipeline. It exposes `getActivityStatementsXml(fromDate, toDate)` and `getPositionStatementXml(positionDate)` so the importer can request trades and the one-day cutoff without receiving either configured query ID. The provider remains generic: it retrieves XML, applies date limits and pacing, and maps Flex API failures; it does not know `OpenPosition` fields or create domain facts. `IbkrFlexStatementMapper` combines Activity and Positions XML into one IBKR-only `TabularDocument` with `Trades`, `Securities`, and `OpenPositions` tables. `IbkrSecurityExtractor`, `IbkrTradeExtractor`, and `IbkrPositionExtractor` each read their table and return normalized facts; only `Position` leaves the importer for position data. It carries a raw position's source, account, ISIN, quantity, cutoff date, and statement provenance. `SourceConsolidator` filters those facts to supported ISINs, groups them by ISIN, and creates one broker-neutral `SecurityHoldingSnapshot` baseline from the selected positions. It combines quantities from distinct selected source accounts at the same cutoff. If no supported position row is returned, including after a recoverable Positions `1003`, it creates a zero snapshot and retains the relevant `INFO` issue. It must reject duplicate imports, conflicting identities, or mismatched cutoffs rather than silently double count. This replaces manually supplied IBKR snapshots. `IbkrApiProvider` partitions the longer trade horizon into adjacent requests of at most 365 days and returns their raw statements in chronological order. Before issuing requests, it truncates a requested end date to the previous New York weekday because Activity Flex Query data is available only through the previous business day. A wholly future range fails locally; a past `1003` yields no XML and therefore zero `Position` rows for that request, plus an `INFO` issue. The weekday rule does not model IBKR holidays. A direct Flex request successfully retrieved a 1 December 2025–31 May 2026 report on 14 October 2026, verifying the configured query and explicit-date override. Earlier 1003 responses for older chunks establish only that those statement requests were unavailable; they do not establish a transport range limit. `IbkrImporter` does not decide whether a security is tax-supported or which calculations should run. The recoverable `1003` Flex API status becomes a local issue; other Flex API-status failures, retrieval, HTTP, parsing, and extraction failures propagate as exceptions. `SecuritySupportResolver` produces support decisions and review issues from the aggregated import. `PreparedSource` is a tuple-like internal input that pairs unchanged provider facts with its support decision. `SourceConsolidator` returns `SourceConsolidationResult`; it does not return prepared sources downstream. Each `ConsolidatedSecurityFacts` contains its security, configured tax treatment, all matching source trades, one consolidated holding snapshot, and one optional CG carry-forward snapshot. `SourceConsolidationResult` also contains the consolidated review issues. Unsupported securities stay outside the calculation input. Coverage and account policies remain under D005/D006/D010. An incomplete source is a review or incomplete outcome, not proof of empty activity. When a second provider is actually onboarded, user-selected source requests will produce the same normalized facts; support and consolidation stages remain unchanged.
 
 Today, source consolidation has no security-metadata merge. It keys `ConsolidatedSecurityFacts` by ISIN, adds matching trades from later sources, and retains the first `Security` object's ticker, name, and currency without comparison. That implementation detail is temporary: the position change adds quantity consolidation, while metadata conflict and canonical-security policy remain D010 work.
 
@@ -163,7 +180,7 @@ flowchart TD
     style EriExtractor fill:#111827,stroke:#6b7280,color:#ffffff
 ```
 
-`IncomeAssembler` is the proposed bridge between domain pipelines and the established income aggregates. It receives an `InvestmentPipelineResult`, `SavingsPipelineResult`, or `RentPipelineResult`; it adds each prepared source to the appropriate run-owned aggregate such as `DividendIncome`, `SavingIncome`, `RentARoomIncome`, or future `CapitalGainIncome`; then those aggregates create their respective `IncomeResult`s. It also combines the pipeline-result issues once. Domain pipelines must not mutate income aggregates directly, and `TaxCalculator` must not know individual source types such as `Dividend`. `TaxCalculationResult` receives the finished income results and the combined issues. `IncomeAssembler` does not decide tax treatment, perform source calculations, or retrieve data. It is the single location that converts prepared pipeline sources into the existing aggregate classes. The exact result contract for a pipeline with multiple prepared categories, selection by pipeline domain rather than `IncomeType`, and final reporting subdivisions remain D010 decisions.
+`IncomeAssembler` bridges the current domain pipelines to the established income aggregates. It receives `SelfDirectedInvestmentPipelineResult`, `ManagedInvestmentPipelineResult`, or `ForeignSavingsPipelineResult`; it adds their prepared or provider-reported amounts to `UkDividendIncome`, `ForeignDividendIncome`, `UkSavingsIncome`, `ForeignSavingsIncome`, or `CapitalGainIncome`. It also combines pipeline-result issues once. Domain pipelines do not mutate income aggregates directly, and `TaxCalculator` does not know individual source types such as `Dividend`. `TaxCalculationResult` receives the finished income results and combined issues.
 
 `IbkrApiProvider` waits 1.1 seconds between adjacent `SendRequest` calls, satisfying IBKR's one-request-per-second pacing rule for the initial two-year import scope. It does not yet enforce IBKR's broader ten-requests-per-minute limit, so a token already rate-limited by other calls can still return `1018`. The provider maps a private `IbkrFlexApiException` at its date-range boundary into a local issue only when the error is recoverable. Error `1003` produces `IBKR_STATEMENT_UNAVAILABLE` at severity `INFO`, then the provider continues with adjacent ranges. Rate-limit error `1018` and every other Flex API failure propagate as exceptions because the import cannot safely continue. The `1003` issue records its failed start date, end date, provider code, and provider message. Network, HTTP, and XML parsing failures also propagate as exceptions because no valid Flex failure response exists to map. `IbkrImporter` places local issues in `SourceImportResult`; `SourceConsolidator` merges them with support issues into `SourceConsolidationResult`. No global registry or issue plumbing through unrelated stages is required.
 
@@ -177,33 +194,39 @@ pipeline/
 ├── TaxPipelineFactory.java
 ├── TaxPipelineResult.java
 ├── IncomeAssembler.java
-└── investment/
-    ├── SelfDirectedInvestmentPipeline.java
-    ├── InvestmentPipelineResult.java
-    ├── TaxPipelineInput.java
-    ├── assembly/
-    │   └── InvestmentAssemblyPipeline.java
-    ├── importer/
-    │   ├── SourceImporter.java
-    │   ├── SourceImportResult.java
-    │   └── ibkr/
-    │       ├── IbkrImportInput.java
-    │       └── IbkrImporter.java
-    ├── support/
-    │   ├── SecuritySupportResolver.java
-    │   └── SecuritySupportResult.java
-    ├── consolidation/
-    │   ├── PreparedSource.java
-    │   ├── SourceConsolidator.java
-    │   ├── SourceConsolidationResult.java
-    │   └── ConsolidatedSecurityFacts.java
-    └── dividend/
-        ├── DividendMethodDispatcher.java
-        ├── DividendMethodPipeline.java
-        ├── InvestmentDividendPipeline.java
-        ├── InvestmentDividendResult.java
-        ├── DividendMethodResult.java
-        └── future dividend-stage classes
+├── selfdirectedinvestment/
+│   ├── SelfDirectedInvestmentPipeline.java
+│   ├── SelfDirectedInvestmentPipelineResult.java
+│   ├── SelfDirectedInvestmentPipelineInput.java
+│   ├── assembly/
+│   │   └── InvestmentAssemblyPipeline.java
+│   ├── importer/
+│   │   ├── SourceImporter.java
+│   │   ├── SourceImportResult.java
+│   │   └── ibkr/
+│   │       ├── IbkrImportInput.java
+│   │       └── IbkrImporter.java
+│   ├── support/
+│   │   ├── SecuritySupportResolver.java
+│   │   └── SecuritySupportResult.java
+│   ├── consolidation/
+│   │   ├── PreparedSource.java
+│   │   ├── SourceConsolidator.java
+│   │   ├── SourceConsolidationResult.java
+│   │   └── ConsolidatedSecurityFacts.java
+│   └── dividend/
+│       ├── DividendMethodDispatcher.java
+│       ├── DividendMethodPipeline.java
+│       ├── InvestmentDividendPipeline.java
+│       ├── InvestmentDividendResult.java
+│       └── method/
+│           └── NonUkAccumulatingFundDividendPipeline.java
+├── managedinvestment/
+│   ├── ManagedInvestmentPipeline.java
+│   └── ManagedInvestmentPipelineResult.java
+└── foreignsavings/
+    ├── ForeignSavingsPipeline.java
+    └── ForeignSavingsPipelineResult.java
 ```
 
 ### Shared account trade horizon and cutoff snapshot
@@ -253,7 +276,7 @@ Names below are proposed contracts. Final signatures depend on task 1.1; no new 
 | `TaxSourcePipeline<I,R>` | `SourceImporter<I>` | Provider-specific import contract: import and normalize source data into `SourceImportResult` without tax-category decisions. |
 | `ibkr/IbkrTaxSourcePipeline` | `ibkr/IbkrImporter` | Coordinate IBKR provider calls, parsing, security extraction, and transaction normalization. Remove tax support checks, reconciliation, and dividend assembly. |
 | New shared coordinator | `assembly/InvestmentAssemblyPipeline` | Derive the shared IBKR horizon, import one configured source, resolve support, and consolidate results for category pipelines. |
-| `ibkr/IbkrPipelineInput` | `importer/ibkr/IbkrImportInput` and `TaxPipelineInput` | `InvestmentAssemblyPipeline` creates one `IbkrImportInput` from its optional stored config path and tax-year-derived horizon. `TaxPipelineInput` owns the tax year and CG carry-forward state; the consolidator derives opening holding snapshots from imported positions. `IbkrApiProvider` hides its request-size limit. |
+| `ibkr/IbkrPipelineInput` | `importer/ibkr/IbkrImportInput` and `SelfDirectedInvestmentPipelineInput` | `InvestmentAssemblyPipeline` creates one `IbkrImportInput` from its optional stored config path and tax-year-derived horizon. `SelfDirectedInvestmentPipelineInput` owns the tax year and CG carry-forward state; the consolidator derives opening holding snapshots from imported positions. `IbkrApiProvider` hides its request-size limit. |
 | `ibkr/IbkrPipelineResult` | `SourceImportResult` | Replace `extractedDividends` calculator inputs with imported securities, trades, `requestedStartDate`, and `requestedEndDate`. The dates record the request; they do not prove coverage. |
 | `ibkr/IbkrSupportedSecurityExtractor` | Split between `IbkrImporter` and `security/SecuritySupportResolver` | Keep fetching/extraction provider-specific; move configuration matching and support decisions into `InvestmentAssemblyPipeline`. |
 | `ibkr/result/IbkrSupportedSecurityExtractionResult` | `security/SecuritySupportResult` | Describe support per category, with reasons and source references. |
@@ -273,12 +296,12 @@ Names below are proposed contracts. Final signatures depend on task 1.1; no new 
 | Component | Inputs → outputs | Side effects, validation, and errors |
 | --- | --- | --- |
 | `SourceImporter<I>` / `IbkrImporter` | Provider configuration and an explicit requested date range → `SourceImportResult` | File/network I/O; `IbkrApiProvider` caps the effective end at the previous New York weekday and the result records that effective range. Credentials remain local. Retrieval, API-status, parsing, and extraction failures are fatal in the initial implementation. Do not load security tax configuration or construct category-calculation inputs. |
-| `InvestmentAssemblyPipeline` | Explicit IBKR configuration path and `TaxPipelineInput` → `SourceConsolidationResult` | Its public convenience constructor receives the selected IBKR path and supplies the fixed security configuration, importer, supported dividend methods, support resolver, and consolidator. It declares `IOException`, so unreadable security configuration prevents the application pipeline from starting. It derives the initial combined dividend/CG horizon directly, then coordinates them. The provider hides Flex request partitioning and returns a local issue for unavailable `1003` statement ranges. Tax pipelines receive its output rather than raw importer results. Other provider retrieval failures propagate. A provider router is deferred until a second provider is onboarded. |
-| `TaxPipelineInput` | Tax year and CG carry-forward state → shared runtime request | Data only. It never carries opening holding snapshots. The first IBKR version obtains source positions through the configured Flex Positions query at the shared earliest dividend boundary; category selection and account ownership remain under D010. |
+| `InvestmentAssemblyPipeline` | Explicit IBKR configuration path and `SelfDirectedInvestmentPipelineInput` → `SourceConsolidationResult` | Its public convenience constructor receives the selected IBKR path and supplies the fixed security configuration, importer, supported dividend methods, support resolver, and consolidator. It declares `IOException`, so unreadable security configuration prevents the application pipeline from starting. It derives the initial combined dividend/CG horizon directly, then coordinates them. The provider hides Flex request partitioning and returns a local issue for unavailable `1003` statement ranges. Tax pipelines receive its output rather than raw importer results. Other provider retrieval failures propagate. A provider router is deferred until a second provider is onboarded. |
+| `SelfDirectedInvestmentPipelineInput` | Tax year and CG carry-forward state → shared runtime request | Data only. It never carries opening holding snapshots. The first IBKR version obtains source positions through the configured Flex Positions query at the shared earliest dividend boundary; category selection and account ownership remain under D010. |
 | `SourceImportResult` | Imported securities, trades, source positions, local provider issues, and requested dates | Data only. `Position` contains the normalized account, security identity, quantity, cutoff date, and statement provenance for one Open Positions row. The result does not claim complete source coverage or attach per-trade account provenance; those remain under D010. It retains a provider's non-fatal unavailable-range issues; support resolution and later preparation add their own review issues. |
 | `SecuritySupportResolver` | Securities from one `SourceImportResult`, loaded configs, and the set of executable dividend methods → one `SecuritySupportResult` | No broker I/O. The result contains supported securities/configuration and distinct review issues for missing configuration, an explicitly unsupported method, or a configured method absent from the executable set. `InvestmentAssemblyPipeline` keeps the associated import facts for reconciliation. Configured metadata alone must not advertise executable support. |
 | `PreparedSource` | One `SourceImportResult` plus its `SecuritySupportResult` → paired consolidator input | Data only. Preserves the relationship between provider facts and support decisions while consolidation runs; it is not returned to category pipelines. |
-| `SourceConsolidator` | `List<PreparedSource>` and `TaxPipelineInput` → `SourceConsolidationResult` | In-memory consolidation. For each supported ISIN, combine matching imported trades and validated `Position` quantities with its config into one `ConsolidatedSecurityFacts`, creating one consolidated holding snapshot at the shared cutoff. Combine issues from every `SecuritySupportResult`, retaining one of each logical issue identified by code, source, and attributes. Do not include unsupported securities. Reject duplicate imports, conflicting identities, and mismatched cutoffs before combining positions. Transfer, coverage, and account policies remain under D005/D006/D010. |
+| `SourceConsolidator` | `List<PreparedSource>` and `SelfDirectedInvestmentPipelineInput` → `SourceConsolidationResult` | In-memory consolidation. For each supported ISIN, combine matching imported trades and validated `Position` quantities with its config into one `ConsolidatedSecurityFacts`, creating one consolidated holding snapshot at the shared cutoff. Combine issues from every `SecuritySupportResult`, retaining one of each logical issue identified by code, source, and attributes. Do not include unsupported securities. Reject duplicate imports, conflicting identities, and mismatched cutoffs before combining positions. Transfer, coverage, and account policies remain under D005/D006/D010. |
 | `SourceConsolidationResult` | Tax year, `List<ConsolidatedSecurityFacts>`, and `List<Issue>` → category-pipeline input | Data only. It is the consolidated result for the tax run and keeps non-fatal source-assembly review issues for later result aggregation. `Issue` is the application-wide non-fatal condition type: its code, severity, source, and attributes identify the issue without tying it to a tax category or pipeline stage. |
 | `ConsolidatedSecurityFacts` | Security, config, trades, optional holding snapshot, and optional CG carry-forward snapshot for one ISIN → per-instrument category input | Data only. All facts are scoped to this instrument; a category pipeline selects only the fields it needs. |
 | `InvestmentDividendPipeline` | `SourceConsolidationResult` and TaxCalculator's prefetched FX registry → `InvestmentDividendResult` | Construct its `DividendMethodDispatcher` internally. Read the tax year from consolidated source facts, group securities by method, pass the tax year and shared registry to each method, merge their results, and return one combined investment dividend result; it does not own or mutate the tax-year aggregate. |
@@ -297,7 +320,7 @@ Names below are proposed contracts. Final signatures depend on task 1.1; no new 
 | `TaxCalculationRequest` | Tax year and selected `IncomeType` values → one requested calculation run | Data only. It is the programmatic boundary used by both a future CLI and UI. It does not carry configuration paths or credentials. Replacing the temporary category selection with top-level pipeline selection remains D010 work. |
 | `TaxPipelineFactory` | Shared run `Registry` → one top-level `TaxPipeline` | Application registration contract. It creates a run-specific investment, savings, or rent pipeline only after shared reference data is available. |
 | `TaxPipeline` | `TaxCalculationRequest` → one domain-specific `TaxPipelineResult` | Domain contract. It is already bound to the shared run registry and returns prepared sources plus its non-fatal issues. It does not create an `IncomeResult` or mutate an income aggregate. |
-| `SelfDirectedInvestmentPipeline` | `TaxPipelineInput`, shared registry → `InvestmentPipelineResult` | Runs `InvestmentAssemblyPipeline` once, then prepares all relevant self-directed investment category sources from the shared consolidation output. The initial delivery produces dividend sources through `InvestmentDividendPipeline`; capital-gain preparation is a later internal branch. |
+| `SelfDirectedInvestmentPipeline` | `SelfDirectedInvestmentPipelineInput`, shared registry → `SelfDirectedInvestmentPipelineResult` | Runs `InvestmentAssemblyPipeline` once, then prepares all relevant self-directed investment category sources from the shared consolidation output. The initial delivery produces dividend sources through `InvestmentDividendPipeline`; capital-gain preparation is a later internal branch. |
 | `IncomeAssembler` | Concrete `TaxPipelineResult` objects → `Map<IncomeType, IncomeResult>` and combined `List<Issue>` | In-memory aggregation. Its static map routes each registered result class to one handler. A handler adds prepared sources to the matching run-owned aggregate, then `build()` asks each aggregate for its result. It merges issues once. It never imports, calculates a source, decides support, or retrieves data. |
 | `TaxCalculationResult` | Tax year, completed income results, and combined issues → combined run result | Data only. It contains at most one completed result for each income type and carries source, preparation, and aggregation issues without making the UI inspect individual pipelines. A future tax-liability summary remains separate. |
 | `TaxCalculator` | `TaxCalculationRequest` and caller `Registry` → `TaxCalculationResult` | Adds shared tax-year data to the supplied registry, creates only the selected top-level pipelines, passes their results to `IncomeAssembler`, and returns its completed results and combined issues. The initial delivery selects only investment work and produces dividends. |
@@ -320,7 +343,7 @@ The normalized IBKR value is not document bytes. It is one typed `IbkrFlexConfig
 
 `IbkrImportInput` then carries only the requested Activity dates and Positions cutoff. `IbkrApiProvider` receives the already-resolved `IbkrFlexConfiguration` and performs the Flex requests. This is the API-source equivalent of the managed-document rule: different product adapters resolve their own input source, then downstream calculation code receives one normalized typed value without knowing whether it came from a local file, a GUI-managed connection, or another authorized connector.
 
-Once `TaxCalculator` has initialized the registry, its investment factory creates `SelfDirectedInvestmentPipeline` from the complete registry. That pipeline constructs its internal `InvestmentAssemblyPipeline` from `IBKR_CONFIG_PATH` and uses `InvestmentDividendPipeline` for dividend-source preparation. It returns `InvestmentPipelineResult`, containing prepared investment sources and source-assembly/preparation issues. `TaxCalculator` loops over selected pipelines and gives each whole result to `IncomeAssembler`. The assembler's static result-class map sends `InvestmentPipelineResult` to its investment handler, which adds prepared dividend sources to `DividendIncome`; `build()` obtains the aggregate's `IncomeResult` and carries issues once. The same investment assembly route will later prepare capital-gain sources without a second import; the handler will add those to `CapitalGainIncome`. `TaxCalculationResult` therefore receives completed income results, regardless of which pipeline created their sources.
+Once `TaxCalculator` has initialized the registry, its investment factory creates `SelfDirectedInvestmentPipeline` from the complete registry. That pipeline constructs its internal `InvestmentAssemblyPipeline` from `IBKR_CONFIG_PATH` and uses `InvestmentDividendPipeline` for dividend-source preparation. It returns `SelfDirectedInvestmentPipelineResult`, containing prepared investment sources and source-assembly/preparation issues. `TaxCalculator` loops over selected pipelines and gives each whole result to `IncomeAssembler`. The assembler's static result-class map sends `SelfDirectedInvestmentPipelineResult` to its investment handler, which adds prepared dividend sources to `DividendIncome`; `build()` obtains the aggregate's `IncomeResult` and carries issues once. The same investment assembly route will later prepare capital-gain sources without a second import; the handler will add those to `CapitalGainIncome`. `TaxCalculationResult` therefore receives completed income results, regardless of which pipeline created their sources.
 
 ### Reuse and later consumers
 
@@ -330,7 +353,7 @@ The later `CapitalGainPipeline` builds final `TradeBook` instances from relevant
 
 ### ACWI execution details retained
 
-1. Run `InvestmentAssemblyPipeline`: derive the shared import horizon from `TaxPipelineInput`, ask its configured `IbkrImporter` to import it, retain detected securities, movements, `requestedStartDate`, and `requestedEndDate`, then resolve support and consolidate the inputs. `IbkrApiProvider` partitions a horizon longer than 365 days into adjacent Flex requests before the importer aggregates their normalized facts.
+1. Run `InvestmentAssemblyPipeline`: derive the shared import horizon from `SelfDirectedInvestmentPipelineInput`, ask its configured `IbkrImporter` to import it, retain detected securities, movements, `requestedStartDate`, and `requestedEndDate`, then resolve support and consolidate the inputs. `IbkrApiProvider` partitions a horizon longer than 365 days into adjacent Flex requests before the importer aggregates their normalized facts.
 2. `DividendMethodDispatcher` routes each configured security to its method pipeline. For ACWI, `NonUkAccumulatingFundDividendPipeline` selects the SSGA extractor from its configured ERI report format; the extractor resolves and fetches the matching report, then validates its ISIN and distribution date.
 3. For each security/report pair, check that the reconciled coverage and opening state are sufficient for the report period and opening boundary. Any permitted zero fallback must produce an explicit assumption identifying the security and boundary; it must not conceal missing imported activity.
 4. Let `InvestmentDividendPipeline` select the pair's facts, assemble `NonUkDomicileAccumulatingDividend` inputs with report-currency FX, and invoke the existing dividend aggregate. For repeated reports on one security, use the earlier closing holding as the later opening holding.

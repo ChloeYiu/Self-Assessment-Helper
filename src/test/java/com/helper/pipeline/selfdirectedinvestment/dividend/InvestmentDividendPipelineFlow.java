@@ -7,10 +7,12 @@ import com.helper.income.implementation.dividend.Dividend;
 import com.helper.income.implementation.dividend.model.DividendResult;
 import com.helper.issue.Issue;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
 import com.helper.pipeline.selfdirectedinvestment.assembly.InvestmentAssemblyPipeline;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
-import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImporter;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImportInput;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrSelfDirectedInvestmentSourceFactory;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResolver;
 import com.helper.support.fx.FxRateProvider;
 import com.helper.support.registry.Registry;
@@ -19,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,7 +41,14 @@ public class InvestmentDividendPipelineFlow {
         requireConfigFiles();
         Registry registry = createRegistry(taxYear);
         SourceConsolidationResult sourceResult = createAssemblyPipeline().assemble(
-                new SelfDirectedInvestmentPipelineInput(taxYear, List.of()));
+                taxYear, new SelfDirectedInvestmentPipelineInput(
+                        List.of(),
+                        Map.of(
+                                SelfDirectedInvestmentSource.IBKR,
+                                new IbkrImportInput(
+                                        IBKR_CONFIG_PATH,
+                                        taxYear.getStartDate().minusMonths(6),
+                                        taxYear.getEndDate().plusMonths(1)))));
         InvestmentDividendResult dividendResult = new InvestmentDividendPipeline(registry)
                 .prepare(sourceResult);
 
@@ -75,10 +85,11 @@ public class InvestmentDividendPipelineFlow {
 
     private static InvestmentAssemblyPipeline createAssemblyPipeline() throws Exception {
         return new InvestmentAssemblyPipeline(
-                IBKR_CONFIG_PATH,
-                new IbkrImporter(),
                 SecurityConfigs.load(SECURITY_CONFIG_PATH),
                 Set.of(DividendCalculationMethodType.NON_UK_ACCUMULATING_FUND),
+                Map.of(
+                        SelfDirectedInvestmentSource.IBKR,
+                        new IbkrSelfDirectedInvestmentSourceFactory()),
                 new SecuritySupportResolver(),
                 new SourceConsolidator());
     }

@@ -1,5 +1,7 @@
 package com.helper.pipeline.selfdirectedinvestment.importer.ibkr;
 
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
+
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -7,7 +9,7 @@ import java.util.Objects;
 /**
  * IBKR-specific configuration and the date range to retrieve from Flex.
  */
-public class IbkrImportInput {
+public class IbkrImportInput implements SelfDirectedInvestmentSourceInput {
     private final Path configPath;
     private final LocalDate requestedStartDate;
     private final LocalDate requestedEndDate;

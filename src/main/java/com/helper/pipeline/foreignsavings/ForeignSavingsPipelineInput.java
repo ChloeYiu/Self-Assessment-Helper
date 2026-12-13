@@ -1,28 +1,27 @@
 package com.helper.pipeline.foreignsavings;
 
-import com.helper.util.pdf.Pdf;
-import java.util.List;
+import com.helper.pipeline.TaxPipelineInput;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * Adapter-supplied source PDFs selected for one foreign-savings pipeline run.
+ * Source-specific inputs selected for one foreign-savings pipeline run.
  *
- * <p>The core pipeline receives PDFs only; paths, uploads, and other acquisition details stay
- * above this boundary.</p>
+ * <p>Each source input keeps document, API, and other acquisition details inside its provider
+ * boundary.</p>
  */
-public final class ForeignSavingsPipelineInput {
-    private final List<Pdf> pdfs;
+public final class ForeignSavingsPipelineInput implements TaxPipelineInput {
+    private final Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs;
 
-    /** Creates foreign-savings pipeline input from adapter-created PDF values. */
-    public ForeignSavingsPipelineInput(List<Pdf> pdfs) {
-        this.pdfs = List.copyOf(Objects.requireNonNull(pdfs, "pdfs"));
-        if (pdfs.isEmpty()) {
-            throw new IllegalArgumentException("pdfs must not be empty");
-        }
+    /** Creates foreign-savings pipeline input from source-specific selected inputs. */
+    public ForeignSavingsPipelineInput(
+            Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs
+    ) {
+        this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
     }
 
-    /** Returns the selected source PDFs. */
-    public List<Pdf> getPdfs() {
-        return pdfs;
+    /** Returns selected opaque inputs keyed by foreign-savings source. */
+    public Map<ForeignSavingsSource, ForeignSavingsSourceInput> getSourceInputs() {
+        return sourceInputs;
     }
 }
