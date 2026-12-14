@@ -4,6 +4,6 @@ package com.helper.pipeline;
 public enum TaxPipelineType {
     SELF_DIRECTED_INVESTMENT,
     MANAGED_INVESTMENT,
-    FOREIGN_SAVINGS,
+    FOREIGN_BANK,
     UK_SAVINGS
 }

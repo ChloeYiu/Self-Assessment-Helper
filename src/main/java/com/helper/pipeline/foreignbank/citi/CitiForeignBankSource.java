@@ -1,25 +1,25 @@
-package com.helper.pipeline.foreignsavings.citi;
-import com.helper.pipeline.foreignsavings.citi.CitiForeignSavingsSourceInput;
-import com.helper.pipeline.foreignsavings.citi.CitiStatementImporter;
+package com.helper.pipeline.foreignbank.citi;
+import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceInput;
+import com.helper.pipeline.foreignbank.citi.CitiStatementImporter;
 
 
 import com.helper.ingestion.transaction.citi.CitiStatementMapper;
-import com.helper.pipeline.foreignsavings.ForeignSavingsSourceResult;
+import com.helper.pipeline.foreignbank.ForeignBankSourceResult;
 import com.helper.pipeline.source.SourceFlow;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Imports selected Citi statements into foreign-savings source results. */
-public final class CitiForeignSavingsSource implements SourceFlow<ForeignSavingsSourceResult> {
-    private final CitiForeignSavingsSourceInput sourceInput;
+/** Imports selected Citi statements into foreign-bank source results. */
+public final class CitiForeignBankSource implements SourceFlow<ForeignBankSourceResult> {
+    private final CitiForeignBankSourceInput sourceInput;
     private final CitiStatementMapper statementMapper;
     private final CitiStatementImporter statementImporter;
 
     /** Creates the Citi source flow with its selected input and statement stages. */
-    public CitiForeignSavingsSource(
-            CitiForeignSavingsSourceInput sourceInput,
+    public CitiForeignBankSource(
+            CitiForeignBankSourceInput sourceInput,
             CitiStatementMapper statementMapper,
             CitiStatementImporter statementImporter
     ) {
@@ -30,8 +30,8 @@ public final class CitiForeignSavingsSource implements SourceFlow<ForeignSavings
 
     /** Maps and imports every selected Citi statement. */
     @Override
-    public List<ForeignSavingsSourceResult> runImport() throws IOException {
-        List<ForeignSavingsSourceResult> sourceResults = new ArrayList<>();
+    public List<ForeignBankSourceResult> runImport() throws IOException {
+        List<ForeignBankSourceResult> sourceResults = new ArrayList<>();
         for (var pdf : sourceInput.getPdfs()) {
             sourceResults.add(statementImporter.importSource(statementMapper.mapPdf(pdf)));
         }

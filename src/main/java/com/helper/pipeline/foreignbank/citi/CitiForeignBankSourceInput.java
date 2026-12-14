@@ -1,15 +1,15 @@
-package com.helper.pipeline.foreignsavings.citi;
+package com.helper.pipeline.foreignbank.citi;
 
 
-import com.helper.pipeline.foreignsavings.ForeignSavingsSourceInput;
+import com.helper.pipeline.foreignbank.ForeignBankSourceInput;
 import com.helper.util.pdf.Pdf;
 import java.util.List;
 import java.util.Objects;
 
-/** Selected Citi statement PDFs for one foreign-savings calculation run. */
-public record CitiForeignSavingsSourceInput(List<Pdf> pdfs) implements ForeignSavingsSourceInput {
+/** Selected Citi statement PDFs for one foreign-bank calculation run. */
+public record CitiForeignBankSourceInput(List<Pdf> pdfs) implements ForeignBankSourceInput {
     /** Creates a Citi source input from selected statement PDFs. */
-    public CitiForeignSavingsSourceInput {
+    public CitiForeignBankSourceInput {
         pdfs = List.copyOf(Objects.requireNonNull(pdfs, "pdfs"));
         if (pdfs.isEmpty()) {
             throw new IllegalArgumentException("pdfs must not be empty");

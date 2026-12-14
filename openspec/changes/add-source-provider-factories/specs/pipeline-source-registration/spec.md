@@ -7,7 +7,7 @@ Allow each selected tax pipeline to import document groups through registered pr
 ## ADDED Requirements
 
 ### Requirement: R1 Pipeline-owned source selection
-The system SHALL accept selected opaque source inputs keyed by a source identity owned by the managed-investment or foreign-savings pipeline.
+The system SHALL accept selected opaque source inputs keyed by a source identity owned by the managed-investment or foreign-bank pipeline.
 
 #### Scenario: Multiple selected sources
 - **WHEN** a calculation input contains source inputs for two registered sources in the same top-level pipeline
@@ -24,8 +24,8 @@ The system SHALL let each top-level document pipeline own a typed source-factory
 The system SHALL accept one immutable pipeline-input map on `TaxCalculationRequest`, keyed by `TaxPipelineType`. The map keys SHALL determine the selected top-level pipelines. `TaxCalculator` SHALL validate each input type, create the matching pipeline directly from that input and shared run resources, and reject a mismatched pipeline type and input before starting a provider import.
 
 #### Scenario: User supplies Citi statements
-- **WHEN** a caller creates a request containing `FOREIGN_SAVINGS` mapped to a `ForeignSavingsPipelineInput` with Citi PDFs
-- **THEN** the calculator creates the foreign-savings pipeline from that input and runs the selected Citi source
+- **WHEN** a caller creates a request containing `FOREIGN_BANK` mapped to a `ForeignBankPipelineInput` with Citi PDFs
+- **THEN** the calculator creates the foreign-bank pipeline from that input and runs the selected Citi source
 
 #### Scenario: Local default run
 - **WHEN** a caller creates `TaxCalculationRequest.defaultFor(taxYear)`
@@ -34,15 +34,15 @@ The system SHALL accept one immutable pipeline-input map on `TaxCalculationReque
 ### Requirement: R3 Provider-specific source isolation
 The system SHALL keep source acquisition, mapping, extraction where needed, and importing inside the selected provider source flow before it returns that pipeline's shared source-result contract.
 
-#### Scenario: Citi foreign-savings document
-- **WHEN** a caller selects a Citi document group for foreign savings
-- **THEN** the Citi source flow creates Citi facts and recoverable issues before the foreign-savings assembler receives its provider-neutral source result
+#### Scenario: Citi foreign-bank document
+- **WHEN** a caller selects a Citi document group for foreign bank
+- **THEN** the Citi source flow creates Citi facts and recoverable issues before the foreign-bank assembler receives its provider-neutral source result
 
 ### Requirement: R4 Unsupported selected provider
 The system SHALL make an unregistered provider selected for a pipeline visible as a recoverable calculation issue and SHALL continue processing other selected registered providers.
 
 #### Scenario: One unsupported and one supported source
-- **WHEN** a foreign-savings input selects Citi and an unregistered source
+- **WHEN** a foreign-bank input selects Citi and an unregistered source
 - **THEN** the system imports Citi and returns an issue identifying the unregistered source
 
 ### Requirement: R5 Self-directed broker source selection

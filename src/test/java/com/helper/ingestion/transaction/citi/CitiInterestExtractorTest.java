@@ -6,13 +6,13 @@ import com.helper.util.table.TabularRow;
 import com.helper.util.table.TabularTable;
 import org.junit.Test;
 
-public class CitiSavingsExtractorTest {
+public class CitiInterestExtractorTest {
     @Test
     public void extract_returnsDatedCurrencyAwareInterestBoosterRows() throws Exception {
         CitiStatementMappingResult mappingResult = new CitiStatementMapper().mapPdf(
                 CitiTestPdfs.interestBoosterPdf());
 
-        TabularTable interestTable = new CitiSavingsExtractor()
+        TabularTable interestTable = new CitiInterestExtractor()
                 .extract(mappingResult.transactionTables())
                 .getTable();
 
@@ -26,7 +26,7 @@ public class CitiSavingsExtractorTest {
         CitiStatementMappingResult mappingResult = new CitiStatementMapper().mapPdf(
                 CitiTestPdfs.interestBoosterAndTimeDepositPdf());
 
-        TabularTable interestTable = new CitiSavingsExtractor()
+        TabularTable interestTable = new CitiInterestExtractor()
                 .extract(mappingResult.transactionTables())
                 .getTable();
 

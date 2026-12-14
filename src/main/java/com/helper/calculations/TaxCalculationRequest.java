@@ -3,9 +3,9 @@ package com.helper.calculations;
 import com.helper.config.TaxYear;
 import com.helper.pipeline.TaxPipelineInput;
 import com.helper.pipeline.TaxPipelineType;
-import com.helper.pipeline.foreignsavings.ForeignSavingsSource;
-import com.helper.pipeline.foreignsavings.ForeignSavingsPipelineInput;
-import com.helper.pipeline.foreignsavings.citi.CitiForeignSavingsSourceInput;
+import com.helper.pipeline.foreignbank.ForeignBankSource;
+import com.helper.pipeline.foreignbank.ForeignBankPipelineInput;
+import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSource;
 import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
@@ -56,10 +56,10 @@ public record TaxCalculationRequest(
                         new ManagedInvestmentPipelineInput(Map.of(
                                 ManagedInvestmentSource.JPMPI,
                                 new JpmpiSourceInput(List.of(new Pdf(DEFAULT_JPMPI_TAX_PACK_PATH))))),
-                        TaxPipelineType.FOREIGN_SAVINGS,
-                        new ForeignSavingsPipelineInput(Map.of(
-                                ForeignSavingsSource.CITI,
-                                new CitiForeignSavingsSourceInput(defaultCitiStatements())))));
+                        TaxPipelineType.FOREIGN_BANK,
+                        new ForeignBankPipelineInput(Map.of(
+                                ForeignBankSource.CITI,
+                                new CitiForeignBankSourceInput(defaultCitiStatements())))));
     }
 
     private static List<Pdf> defaultCitiStatements() throws IOException {

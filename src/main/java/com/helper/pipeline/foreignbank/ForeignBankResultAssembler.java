@@ -1,4 +1,4 @@
-package com.helper.pipeline.foreignsavings;
+package com.helper.pipeline.foreignbank;
 
 import com.helper.config.TaxYear;
 import com.helper.config.CurrencyCode;
@@ -14,26 +14,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Builds one foreign-savings result from provider-specific foreign-account facts. */
-public final class ForeignSavingsResultAssembler {
-    private static final String ISSUE_SOURCE = "foreign-savings-result-assembler";
+/** Builds foreign-saving outputs from provider-specific foreign-bank facts. */
+public final class ForeignBankResultAssembler {
+    private static final String ISSUE_SOURCE = "foreign-bank-result-assembler";
     private final FxRateExtractor fxRateExtractor;
 
     /** Creates the assembler using the application's HMRC FX-table reader. */
-    public ForeignSavingsResultAssembler() {
+    public ForeignBankResultAssembler() {
         this(new FxRateExtractor());
     }
 
-    ForeignSavingsResultAssembler(FxRateExtractor fxRateExtractor) {
+    ForeignBankResultAssembler(FxRateExtractor fxRateExtractor) {
         this.fxRateExtractor = Objects.requireNonNull(fxRateExtractor, "fxRateExtractor");
     }
 
     /**
-     * Builds tax-year foreign-savings sources from selected provider facts and run FX inputs.
+     * Builds tax-year foreign-bank sources from selected provider facts and run FX inputs.
      */
-    public ForeignSavingsPipelineResult assemble(
+    public ForeignBankPipelineResult assemble(
             TaxYear taxYear,
-            List<? extends ForeignSavingsSourceResult> sourceResults,
+            List<? extends ForeignBankSourceResult> sourceResults,
             Registry registry
     ) {
         Objects.requireNonNull(taxYear, "taxYear");
@@ -42,7 +42,7 @@ public final class ForeignSavingsResultAssembler {
 
         Map<CurrencyCode, ForeignSaving> savingsByCurrency = new EnumMap<>(CurrencyCode.class);
         List<Issue> issues = new ArrayList<>();
-        for (ForeignSavingsSourceResult sourceResult : sourceResults) {
+        for (ForeignBankSourceResult sourceResult : sourceResults) {
             Objects.requireNonNull(sourceResult, "sourceResult");
             issues.addAll(sourceResult.issues());
             addInterestForTaxYear(taxYear, sourceResult.interestCredits(), savingsByCurrency);
@@ -54,15 +54,15 @@ public final class ForeignSavingsResultAssembler {
                 savings.add(saving);
             }
         }
-        return new ForeignSavingsPipelineResult(savings, issues);
+        return new ForeignBankPipelineResult(savings, issues);
     }
 
     private static void addInterestForTaxYear(
             TaxYear taxYear,
-            List<ForeignSavingsInterest> interestCredits,
+            List<ForeignBankInterest> interestCredits,
             Map<CurrencyCode, ForeignSaving> savingsByCurrency
     ) {
-        for (ForeignSavingsInterest interest : Objects.requireNonNull(interestCredits, "interestCredits")) {
+        for (ForeignBankInterest interest : Objects.requireNonNull(interestCredits, "interestCredits")) {
             if (!taxYear.contains(interest.creditDate())) {
                 continue;
             }
@@ -80,7 +80,7 @@ public final class ForeignSavingsResultAssembler {
         }
 
         issues.add(new Issue(
-                ForeignSavingsIssueCode.FX_RATE_UNAVAILABLE,
+                ForeignBankIssueCode.FX_RATE_UNAVAILABLE,
                 IssueSeverity.ERROR,
                 ISSUE_SOURCE,
                 Map.of("currencyCode", saving.currencyCode.name())));

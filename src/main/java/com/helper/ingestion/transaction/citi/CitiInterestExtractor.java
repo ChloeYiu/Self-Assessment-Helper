@@ -17,8 +17,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Selects and normalizes savings-interest rows from Citi Transaction History tables. */
-public final class CitiSavingsExtractor {
+/** Selects and normalizes bank-interest rows from Citi Transaction History tables. */
+public final class CitiInterestExtractor {
     private static final DateTimeFormatter CITI_DATE_FORMATTER = DateTimeFormatter.ofPattern("MM/dd/uu");
     private static final Pattern INTEREST_WORD = Pattern.compile("\\bInterest\\b");
     private static final Pattern FIXED_DEPOSIT_TRANSFER = Pattern.compile(".*RGPL(?<depositNumber>\\d+).*");
@@ -27,7 +27,7 @@ public final class CitiSavingsExtractor {
      * Will select Interest Booster and time-deposit savings rows from recognised transaction
      * tables.
      */
-    public CitiSavingsInterestTable extract(List<CitiTransactionTable> transactionTables) {
+    public CitiInterestTable extract(List<CitiTransactionTable> transactionTables) {
         List<CitiTransactionTable> tables = List.copyOf(Objects.requireNonNull(
                 transactionTables, "transactionTables"));
         Map<String, LocalDate> fixedDepositCreditDates = findFixedDepositCreditDates(tables);
@@ -41,9 +41,9 @@ public final class CitiSavingsExtractor {
                 CitiNames.Tables.SAVINGS_INTEREST,
                 CitiNames.SavingsInterestColumns.ALL,
                 interestRows,
-                CitiSavingsExtractor::createInterestCell)
+                CitiInterestExtractor::createInterestCell)
                 .buildTable();
-        return new CitiSavingsInterestTable(table);
+        return new CitiInterestTable(table);
     }
 
     private static void addInterestBoosterRows(
@@ -67,7 +67,7 @@ public final class CitiSavingsExtractor {
                     parseAmount(row.getText(CitiNames.InterestBoosterColumns.DEPOSIT)),
                     transactionTable.getCurrencyCode().orElseThrow(() -> new IllegalArgumentException(
                             "Citi Interest Booster table has no account currency")),
-                    CitiSavingsInterestTable.InterestType.INTEREST_BOOSTER));
+                    CitiInterestTable.InterestType.INTEREST_BOOSTER));
         }
     }
 
@@ -98,7 +98,7 @@ public final class CitiSavingsExtractor {
                     creditDate,
                     parseAmount(row.getText(CitiNames.TimeDepositColumns.INTEREST)),
                     CurrencyCode.parse(row.getText(CitiNames.TimeDepositColumns.CURRENCY), "Citi Time Deposit"),
-                    CitiSavingsInterestTable.InterestType.FIXED_DEPOSIT));
+                    CitiInterestTable.InterestType.FIXED_DEPOSIT));
         }
     }
 
@@ -114,7 +114,7 @@ public final class CitiSavingsExtractor {
                 .map(CitiTransactionTable::getTable)
                 .filter(table -> CitiNames.Tables.INTEREST_BOOSTER.equals(table.getName().orElse(null)))
                 .flatMap(table -> table.getRows().stream())
-                .map(CitiSavingsExtractor::fixedDepositCreditDate)
+                .map(CitiInterestExtractor::fixedDepositCreditDate)
                 .flatMap(Optional::stream)
                 .collect(Collectors.toMap(
                         Map.Entry::getKey,
@@ -152,7 +152,7 @@ public final class CitiSavingsExtractor {
             LocalDate creditDate,
             BigDecimal amount,
             CurrencyCode currencyCode,
-            CitiSavingsInterestTable.InterestType interestType
+            CitiInterestTable.InterestType interestType
     ) {
     }
 }

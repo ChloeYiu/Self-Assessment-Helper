@@ -8,8 +8,8 @@ import com.helper.ingestion.transaction.citi.CitiStatementMapper;
 import com.helper.ingestion.transaction.citi.CitiStatementMappingResult;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
-import com.helper.pipeline.foreignsavings.citi.CitiSourceResult;
-import com.helper.pipeline.foreignsavings.citi.CitiStatementImporter;
+import com.helper.pipeline.foreignbank.citi.CitiSourceResult;
+import com.helper.pipeline.foreignbank.citi.CitiStatementImporter;
 import com.helper.util.pdf.Pdf;
 import java.nio.charset.StandardCharsets;
 import org.junit.Test;
@@ -22,7 +22,7 @@ public class CitiStatementImporterTest {
 
         CitiSourceResult result = new CitiStatementImporter().importSource(mappingResult);
 
-        assertTrue(result.savingsInterestTable().getTable().getRows().isEmpty());
+        assertTrue(result.interestTable().getTable().getRows().isEmpty());
         assertEquals(1, result.issues().size());
         Issue issue = result.issues().get(0);
         assertEquals(CitiIssueCode.STATEMENT_UNREADABLE, issue.getCode());
@@ -36,6 +36,6 @@ public class CitiStatementImporterTest {
 
         CitiSourceResult result = new CitiStatementImporter().importSource(mappingResult);
 
-        assertEquals(2, result.savingsInterestTable().getTable().getRows().size());
+        assertEquals(2, result.interestTable().getTable().getRows().size());
     }
 }

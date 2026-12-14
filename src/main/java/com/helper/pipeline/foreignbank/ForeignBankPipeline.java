@@ -1,0 +1,90 @@
+package com.helper.pipeline.foreignbank;
+
+import com.helper.calculations.TaxCalculationRequest;
+import com.helper.pipeline.TaxPipeline;
+import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceFactory;
+import com.helper.pipeline.source.SourceFactory;
+import com.helper.pipeline.source.SourceFactoryDispatcher;
+import com.helper.pipeline.source.SourceFlow;
+import com.helper.support.registry.Registry;
+import java.io.IOException;
+import com.helper.issue.Issue;
+import com.helper.issue.IssueSeverity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/** Coordinates selected foreign-bank source importers and the result assembler. */
+public final class ForeignBankPipeline implements TaxPipeline {
+    private static final String ISSUE_SOURCE = "foreign-bank-pipeline";
+    private static final Map<ForeignBankSource, SourceFactory<
+            ForeignBankSourceInput,
+            ForeignBankSourceResult>> SOURCE_FACTORIES_BY_SOURCE = Map.of(
+                    ForeignBankSource.CITI,
+                    new CitiForeignBankSourceFactory());
+
+    private final Registry registry;
+    private final ForeignBankPipelineInput input;
+    private final SourceFactoryDispatcher<
+            ForeignBankSource,
+            ForeignBankSourceInput,
+            ForeignBankSourceResult> sourceFactoryDispatcher;
+    private final ForeignBankResultAssembler resultAssembler;
+
+    /** Creates the foreign-bank pipeline for its selected sources and shared resources. */
+    public ForeignBankPipeline(ForeignBankPipelineInput input, Registry registry) {
+        this(
+                registry,
+                input,
+                SOURCE_FACTORIES_BY_SOURCE,
+                new ForeignBankResultAssembler());
+    }
+
+    ForeignBankPipeline(
+            Registry registry,
+            ForeignBankPipelineInput input,
+            Map<ForeignBankSource, SourceFactory<
+                    ForeignBankSourceInput,
+                    ForeignBankSourceResult>> sourceFactories,
+            ForeignBankResultAssembler resultAssembler
+    ) {
+        this.registry = Objects.requireNonNull(registry, "registry");
+        this.input = Objects.requireNonNull(input, "input");
+        this.sourceFactoryDispatcher = new SourceFactoryDispatcher<>(Objects.requireNonNull(
+                sourceFactories, "sourceFactories"));
+        this.resultAssembler = Objects.requireNonNull(resultAssembler, "resultAssembler");
+    }
+
+    /** Runs the configured Citi import and foreign-bank result-assembly steps. */
+    @Override
+    public ForeignBankPipelineResult run(TaxCalculationRequest request)
+            throws IOException, InterruptedException {
+        Objects.requireNonNull(request, "request");
+        List<ForeignBankSourceResult> sourceResults = new ArrayList<>();
+        List<Issue> issues = new ArrayList<>();
+        for (Map.Entry<ForeignBankSource, ForeignBankSourceInput> entry
+                : input.getSourceInputs().entrySet()) {
+            Optional<SourceFlow<ForeignBankSourceResult>> sourceFlow =
+                    sourceFactoryDispatcher.createSourceFlow(entry.getKey(), entry.getValue());
+            if (sourceFlow.isEmpty()) {
+                issues.add(unregisteredSourceIssue(entry.getKey()));
+                continue;
+            }
+            sourceResults.addAll(sourceFlow.get().runImport());
+        }
+        ForeignBankPipelineResult assembledResult = resultAssembler.assemble(
+                request.taxYear(), sourceResults, registry);
+        issues.addAll(assembledResult.issues());
+        return new ForeignBankPipelineResult(assembledResult.foreignSavingSources(), issues);
+    }
+
+    private static Issue unregisteredSourceIssue(ForeignBankSource source) {
+        return new Issue(
+                ForeignBankIssueCode.SOURCE_NOT_REGISTERED,
+                IssueSeverity.ERROR,
+                ISSUE_SOURCE,
+                Map.of("source", source.name()));
+    }
+}

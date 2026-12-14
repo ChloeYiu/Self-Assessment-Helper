@@ -12,7 +12,7 @@ public class TaxPipelineCatalogTest {
 
         assertTrue(catalog.getPipelineTypes().contains(TaxPipelineType.SELF_DIRECTED_INVESTMENT));
         assertTrue(catalog.getPipelineTypes().contains(TaxPipelineType.MANAGED_INVESTMENT));
-        assertTrue(catalog.getPipelineTypes().contains(TaxPipelineType.FOREIGN_SAVINGS));
+        assertTrue(catalog.getPipelineTypes().contains(TaxPipelineType.FOREIGN_BANK));
     }
 
     @Test

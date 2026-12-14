@@ -1,19 +1,19 @@
-package com.helper.pipeline.foreignsavings.citi;
+package com.helper.pipeline.foreignbank.citi;
 
-import com.helper.ingestion.transaction.citi.CitiSavingsExtractor;
+import com.helper.ingestion.transaction.citi.CitiInterestExtractor;
 import com.helper.ingestion.transaction.citi.CitiStatementMappingResult;
 import java.util.Objects;
 
 /** Packages extracted Citi savings rows and local issues as one Citi source result. */
 public final class CitiStatementImporter {
-    private final CitiSavingsExtractor savingsExtractor;
+    private final CitiInterestExtractor savingsExtractor;
 
-    /** Creates the importer with the Citi savings-interest extractor. */
+    /** Creates the importer with the Citi bank-interest extractor. */
     public CitiStatementImporter() {
-        this(new CitiSavingsExtractor());
+        this(new CitiInterestExtractor());
     }
 
-    CitiStatementImporter(CitiSavingsExtractor savingsExtractor) {
+    CitiStatementImporter(CitiInterestExtractor savingsExtractor) {
         this.savingsExtractor = Objects.requireNonNull(savingsExtractor, "savingsExtractor");
     }
 

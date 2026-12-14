@@ -2,15 +2,15 @@
 
 ## Context
 
-See [proposal.md](proposal.md) for the motivation. `ManagedInvestmentPipeline` directly creates `JpmpiImporter`, while `ForeignSavingsPipeline` directly creates `CitiStatementMapper` and `CitiStatementImporter`. Both pipeline inputs are an untyped `List<Pdf>`, so neither can select a second provider without editing the pipeline itself.
+See [proposal.md](proposal.md) for the motivation. `ManagedInvestmentPipeline` directly creates `JpmpiImporter`, while `ForeignBankPipeline` directly creates `CitiStatementMapper` and `CitiStatementImporter`. Both pipeline inputs are an untyped `List<Pdf>`, so neither can select a second provider without editing the pipeline itself.
 
-`ManagedInvestmentSourceResult` and `ForeignSavingsSourceResult` already provide the two pipeline-specific contracts that result assemblers consume. The archived managed-investment design explicitly deferred grouping selected PDFs by provider. This change applies that decision before HSBC HK foreign savings is implemented.
+`ManagedInvestmentSourceResult` and `ForeignBankSourceResult` already provide the two pipeline-specific contracts that result assemblers consume. The archived managed-investment design explicitly deferred grouping selected PDFs by provider. This change applies that decision before HSBC HK foreign-bank ingestion is implemented.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Make managed investment and foreign savings select opaque source inputs by their own source identities.
+- Make managed investment and foreign-bank pipelines select opaque source inputs by their own source identities.
 - Let each pipeline own a reusable typed dispatcher for its registered source factories.
 - Move provider-stage composition out of the pipeline: a provider source flow coordinates its provider, mapper, extractor where needed, and importer.
 - Preserve each pipeline's existing shared source-result contract and one result-assembler join point.
@@ -26,7 +26,7 @@ See [proposal.md](proposal.md) for the motivation. `ManagedInvestmentPipeline` d
 
 | Item | Design |
 | --- | --- |
-| Inputs | `Map<ManagedInvestmentSource, ManagedInvestmentSourceInput>` or `Map<ForeignSavingsSource, ForeignSavingsSourceInput>`; the matching pipeline's typed source-factory dispatcher; existing run resources such as FX documents |
+| Inputs | `Map<ManagedInvestmentSource, ManagedInvestmentSourceInput>` or `Map<ForeignBankSource, ForeignBankSourceInput>`; the matching pipeline's typed source-factory dispatcher; existing run resources such as FX documents |
 | Output | One provider-neutral source result per imported document, followed by the existing pipeline result |
 | Side effects | Source-specific reads such as local document access or provider API retrieval. No source flow mutates an income aggregate or configuration registry. |
 | Validation | A selected source key must be registered for that top-level pipeline. A source flow validates its own provider documents as it does today. |
@@ -36,15 +36,15 @@ See [proposal.md](proposal.md) for the motivation. `ManagedInvestmentPipeline` d
 
 ### D001 - Each pipeline owns its source identity
 
-`ManagedInvestmentPipelineInput` will hold `Map<ManagedInvestmentSource, ManagedInvestmentSourceInput>`; `ForeignSavingsPipelineInput` will hold `Map<ForeignSavingsSource, ForeignSavingsSourceInput>`. Each source type belongs in its pipeline package and lists only sources that pipeline can import. Each source-input interface belongs to its pipeline package and hides provider input mechanics from the outer pipeline.
+`ManagedInvestmentPipelineInput` will hold `Map<ManagedInvestmentSource, ManagedInvestmentSourceInput>`; `ForeignBankPipelineInput` will hold `Map<ForeignBankSource, ForeignBankSourceInput>`. Each source type belongs in its pipeline package and lists only sources that pipeline can import. Each source-input interface belongs to its pipeline package and hides provider input mechanics from the outer pipeline.
 
-This replaces `DataSource` at this boundary. `DataSource` is a general ingestion-era enum and cannot say which sources are valid for a specific tax pipeline. Pipeline-owned source types make that ownership explicit: `ManagedInvestmentSource.JPMPI` and `ForeignSavingsSource.CITI` are the initial values, while `ForeignSavingsSource.HSBC_HK` is added when HSBC is onboarded. The older enum is left unchanged unless another active caller still needs it.
+This replaces `DataSource` at this boundary. `DataSource` is a general ingestion-era enum and cannot say which sources are valid for a specific tax pipeline. Pipeline-owned source types make that ownership explicit: `ManagedInvestmentSource.JPMPI` and `ForeignBankSource.CITI` are the initial values, while `ForeignBankSource.HSBC_HK` is added when HSBC is onboarded. The older enum is left unchanged unless another active caller still needs it.
 
 ### D002 - Use a generic source-factory dispatcher owned by each top-level pipeline
 
 `SourceFactoryDispatcher<S, I, R>` is a reusable generic component. It owns an immutable `Map<S, SourceFactory<I, R>>` and, for a selected pipeline-owned source `S` plus opaque pipeline-owned input `I`, creates that provider's typed source flow. `SourceFactory<I, R>` builds a `SourceFlow<R>`, while `SourceFlow<R>` exposes only `runImport()`.
 
-`ManagedInvestmentPipeline` owns `SourceFactoryDispatcher<ManagedInvestmentSource, ManagedInvestmentSourceInput, ManagedInvestmentSourceResult>`. `ForeignSavingsPipeline` owns `SourceFactoryDispatcher<ForeignSavingsSource, ForeignSavingsSourceInput, ForeignSavingsSourceResult>`. The dispatcher is generic over source identity, opaque source input, and source-result contract, so it reuses provider selection without hiding that a managed result and a foreign-savings result mean different things.
+`ManagedInvestmentPipeline` owns `SourceFactoryDispatcher<ManagedInvestmentSource, ManagedInvestmentSourceInput, ManagedInvestmentSourceResult>`. `ForeignBankPipeline` owns `SourceFactoryDispatcher<ForeignBankSource, ForeignBankSourceInput, ForeignBankSourceResult>`. The dispatcher is generic over source identity, opaque source input, and source-result contract, so it reuses provider selection without hiding that a managed result and a foreign-bank result mean different things.
 
 The dispatcher returns an absent selection for an unknown source. It does not create an `Issue`, because it cannot know the domain-owned issue code or decide whether the caller can continue. The outer pipeline turns that absent selection into its own recoverable issue, continues its remaining selections, and then calls its result assembler.
 
@@ -52,14 +52,14 @@ A global source enum, `Map<Object, Object>`, or generic source-result hierarchy 
 
 ### D003 - A provider source flow owns its internal stages
 
-A provider source flow is the compositional boundary. Its source input, importer, and source result live beside its `Source` and `SourceFactory` in the owning pipeline's provider package. Those types express the tax-domain handoff: `IbkrSourceResult` implements `SelfDirectedInvestmentSourceResult`, `JpmpiSourceResult` implements `ManagedInvestmentSourceResult`, and `CitiSourceResult` implements `ForeignSavingsSourceResult`.
+A provider source flow is the compositional boundary. Its source input, importer, and source result live beside its `Source` and `SourceFactory` in the owning pipeline's provider package. Those types express the tax-domain handoff: `IbkrSourceResult` implements `SelfDirectedInvestmentSourceResult`, `JpmpiSourceResult` implements `ManagedInvestmentSourceResult`, and `CitiSourceResult` implements `ForeignBankSourceResult`.
 
 Ingestion keeps source-material mechanics only: the IBKR Flex API, XML mapper, and table extractors remain under `ingestion/trade/ibkr`; the JPMPI PDF provider and statement mapper remain under `ingestion/taxstatement/jpmpi`; and the Citi statement mapper and table extractor remain under `ingestion/transaction/citi`. `SelfDirectedInvestmentSourceResult` remains in the shared self-directed pipeline package as the provider-neutral interface; `IbkrSourceResult` is its provider-specific record implementation. Immutable source inputs are records. `JpmpiSourceResult` remains a class because the mapper incrementally adds its reported amounts.
 
 A provider source flow is the compositional boundary:
 
 - JPMPI source flow owns `JpmpiPdfProvider`, `JpmpiMapper`, and `JpmpiImporter`.
-- Citi source flow owns `CitiStatementMapper`, `CitiSavingsExtractor`, and `CitiStatementImporter` through their existing call sequence.
+- Citi source flow owns `CitiStatementMapper`, `CitiInterestExtractor`, and `CitiStatementImporter` through their existing call sequence.
 - A later HSBC source flow owns its own mapper, extractor, and importer.
 
 The top-level pipeline only selects a flow, collects its shared source results, and invokes the existing result assembler. An importer does not wrap a mapper or extractor; the provider source flow owns all three as peer stages.
@@ -67,19 +67,19 @@ The top-level pipeline only selects a flow, collects its shared source results, 
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
-    Input(["ForeignSavingsPipelineInput.java<br/>Map ForeignSavingsSource to source inputs"])
-    Registration(["Map ForeignSavingsSource to SourceFactory<br/>application source registrations"])
-    Result(["ForeignSavingsPipelineResult.java<br/>foreign-saving sources and issues"])
+    Input(["ForeignBankPipelineInput.java<br/>Map ForeignBankSource to source inputs"])
+    Registration(["Map ForeignBankSource to SourceFactory<br/>application source registrations"])
+    Result(["ForeignBankPipelineResult.java<br/>foreign-saving sources and issues"])
 
-    subgraph Pipeline["ForeignSavingsPipeline.java<br/>selects sources and assembles one result"]
+    subgraph Pipeline["ForeignBankPipeline.java<br/>selects sources and assembles one result"]
         direction TB
         Dispatcher["SourceFactoryDispatcher.java proposed<br/>selects a typed source flow"]
-        CitiFlow["CitiForeignSavingsSource.java proposed<br/>runs the selected Citi source input"]
+        CitiFlow["CitiForeignBankSource.java proposed<br/>runs the selected Citi source input"]
         CitiResult(["CitiSourceResult.java<br/>Citi facts and issues"])
-        FutureFlow["FutureForeignSavingsSource.java proposed<br/>runs its selected source input"]
-        FutureResult(["FutureForeignSavingsSourceResult.java<br/>future facts and issues"])
-        SourceResults(["List ForeignSavingsSourceResult<br/>provider-neutral source facts"])
-        Assembler["ForeignSavingsResultAssembler.java<br/>builds one foreign-savings result"]
+        FutureFlow["FutureForeignBankSource.java proposed<br/>runs its selected source input"]
+        FutureResult(["FutureForeignBankSourceResult.java<br/>future facts and issues"])
+        SourceResults(["List ForeignBankSourceResult<br/>provider-neutral source facts"])
+        Assembler["ForeignBankResultAssembler.java<br/>builds one foreign-bank result"]
 
         Dispatcher --> CitiFlow --> CitiResult --> SourceResults --> Assembler
         Dispatcher --> FutureFlow --> FutureResult --> SourceResults
@@ -132,11 +132,11 @@ flowchart TD
 
 ### D004 - The application keeps default source registrations, while caller input only chooses among them
 
-The application composition path supplies the currently supported source-factory maps: JPMPI for managed investment and Citi for foreign savings. Each pipeline constructs and owns its typed dispatcher from that map, so a caller can construct a narrower or broader pipeline composition later. A calculation input selects source identities plus opaque pipeline-owned inputs; it does not construct stages or supply importer classes.
+The application composition path supplies the currently supported source-factory maps: JPMPI for managed investment and Citi for foreign bank. Each pipeline constructs and owns its typed dispatcher from that map, so a caller can construct a narrower or broader pipeline composition later. A calculation input selects source identities plus opaque pipeline-owned inputs; it does not construct stages or supply importer classes.
 
 Each calculation owns its `TaxPipelineCatalog` and working `Registry`. A `TaxPipelineDefinition` binds one pipeline type to its expected input class and pipeline factory. `TaxPipelineCatalog` contains the definitions available for that calculation; `TaxCalculator` knows only generic pipeline contracts. `TaxCalculationRequest` holds an immutable `Map<TaxPipelineType, TaxPipelineInput>`: its keys choose the top-level domains and its values contain the completed source inputs. A calculator instance receives its request and pipeline catalog at construction, creates its internal working registry, then `run()` validates every request input before creating each matching pipeline directly from its typed input and the shared working resources. The request owns the one tax year for the calculation; individual pipeline inputs do not duplicate it. The CLI or UI supplies PDFs, broker settings, and source choices before it creates the request; it never writes to the internal working registry.
 
-`TaxCalculationRequest.defaultFor(taxYear)` is the local starter request. It selects every currently registered pipeline: it constructs the default IBKR Flex import, reads `files/jpmci/tax-pack.pdf` for managed investment, and reads the sorted Citi PDFs in `files/citi` for foreign savings. A CLI or UI instead creates an explicit request with user-supplied documents.
+`TaxCalculationRequest.defaultFor(taxYear)` is the local starter request. It selects every currently registered pipeline: it constructs the default IBKR Flex import, reads `files/jpmci/tax-pack.pdf` for managed investment, and reads the sorted Citi PDFs in `files/citi` for foreign bank. A CLI or UI instead creates an explicit request with user-supplied documents.
 
 ### D005 - Unsupported groups are reviewable, not fatal
 
@@ -214,7 +214,7 @@ IBKR remains the only registered broker initially. The new boundary makes anothe
 
 1. Add the source-factory contracts and provider-keyed input representation without changing source-result or result-assembler contracts.
 2. Rename `JpmpiImportResult` to `JpmpiSourceResult`, introduce the JPMPI provider source flow, register it in `ManagedInvestmentPipeline`, and preserve the existing manual tax-calculator flow.
-3. Introduce the Citi provider source flow, register it in `ForeignSavingsPipeline`, and preserve the existing Citi calculation flow.
+3. Introduce the Citi provider source flow, register it in `ForeignBankPipeline`, and preserve the existing Citi calculation flow.
 4. Register self-directed broker sources through the shared assembly path, with IBKR as the default input supplied by `TaxCalculator`.
 
 Rollback is local: restore the current single-provider pipeline construction and input representation. Provider importers and result assemblers remain unchanged.
