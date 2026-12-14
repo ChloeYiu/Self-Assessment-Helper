@@ -55,9 +55,13 @@ The system SHALL include only Citi interest credits dated within the requested t
 ### Requirement: Review incomplete statement evidence
 The system SHALL identify a missing literal time-deposit `Interest` value that could omit an in-tax-year interest credit. Duplicate Citi-document detection and monthly Interest Booster coverage checks are deferred until a source result carries statement-period metadata.
 
+#### Scenario: Statement-period metadata is unavailable
+- **WHEN** an imported Citi source result does not carry statement start and end dates
+- **THEN** the system filters dated interest credits by the requested tax year without claiming to validate duplicate documents or complete monthly coverage
+
 
 ### Requirement: Foreign-savings result integration
-The system SHALL add valid Citi foreign-savings contributions and their issues to the completed tax-calculation result through the `FOREIGN_SAVINGS` pipeline. A future `UK_SAVINGS` pipeline SHALL handle UK-bank interest separately.
+The system SHALL add valid Citi foreign-savings contributions and their issues through the `FOREIGN_BANK` source pipeline to the completed tax-calculation result under `FOREIGN_SAVINGS`. A future `UK_SAVINGS` pipeline SHALL handle UK-bank interest separately.
 
 #### Scenario: Valid Citi savings run
 - **WHEN** valid Citi statements and required FX inputs are supplied for a selected tax year
