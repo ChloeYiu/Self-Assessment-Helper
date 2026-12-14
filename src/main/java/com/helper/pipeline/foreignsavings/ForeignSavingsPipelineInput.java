@@ -10,14 +10,12 @@ import java.util.Objects;
  * <p>Each source input keeps document, API, and other acquisition details inside its provider
  * boundary.</p>
  */
-public final class ForeignSavingsPipelineInput implements TaxPipelineInput {
-    private final Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs;
-
+public record ForeignSavingsPipelineInput(
+        Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs
+) implements TaxPipelineInput {
     /** Creates foreign-savings pipeline input from source-specific selected inputs. */
-    public ForeignSavingsPipelineInput(
-            Map<ForeignSavingsSource, ForeignSavingsSourceInput> sourceInputs
-    ) {
-        this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
+    public ForeignSavingsPipelineInput {
+        sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
     }
 
     /** Returns selected opaque inputs keyed by foreign-savings source. */

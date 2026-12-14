@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 
 import com.helper.util.table.TabularRow;
 import com.helper.util.table.TabularTable;
-import java.util.List;
 import org.junit.Test;
 
 public class CitiSavingsExtractorTest {

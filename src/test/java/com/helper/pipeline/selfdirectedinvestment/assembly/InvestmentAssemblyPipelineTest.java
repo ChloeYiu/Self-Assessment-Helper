@@ -21,6 +21,7 @@ import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidat
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
 import com.helper.pipeline.selfdirectedinvestment.importer.Position;
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrSourceResult;
 import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImportInput;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResolver;
 import com.helper.pipeline.source.SourceFactory;
@@ -69,7 +70,7 @@ public class InvestmentAssemblyPipelineTest {
             BigDecimal quantity
     ) {
         LocalDate cutoffDate = LocalDate.of(2024, 10, 6);
-        return new SelfDirectedInvestmentSourceResult(
+        return new IbkrSourceResult(
                 List.of(security),
                 List.of(new Trade(
                         tradeId,

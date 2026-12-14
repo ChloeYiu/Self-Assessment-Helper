@@ -7,7 +7,7 @@ import com.helper.pipeline.foreignsavings.ForeignSavingsSourceResult;
 import java.util.List;
 
 /** Citi-specific imported savings facts and recoverable issues for one calculation run. */
-public record CitiForeignSavingsSourceResult(
+public record CitiSourceResult(
         CitiSavingsInterestTable savingsInterestTable,
         List<Issue> issues
 ) implements ForeignSavingsSourceResult {

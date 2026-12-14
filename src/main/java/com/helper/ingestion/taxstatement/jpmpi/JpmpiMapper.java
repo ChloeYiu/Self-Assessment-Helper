@@ -1,9 +1,10 @@
-package com.helper.pipeline.managedinvestment.jpmpi;
+package com.helper.ingestion.taxstatement.jpmpi;
 
 import com.helper.config.TaxYear;
 import com.helper.income.IncomeType;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
+import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceResult;
 import com.helper.util.pdf.text.PdfTextDocument;
 import com.helper.util.pdf.text.PdfTextLine;
 import java.math.BigDecimal;

@@ -1,4 +1,4 @@
-package com.helper.pipeline.managedinvestment.jpmpi;
+package com.helper.ingestion.taxstatement.jpmpi;
 
 import com.helper.util.pdf.Pdf;
 import com.helper.util.pdf.text.PdfTextDocument;

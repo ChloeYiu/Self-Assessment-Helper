@@ -1,5 +1,6 @@
 package com.helper.pipeline.managedinvestment.jpmpi;
-
+import com.helper.pipeline.managedinvestment.jpmpi.JpmpiImporter;
+import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceResult;
 import com.helper.pipeline.source.SourceFactory;

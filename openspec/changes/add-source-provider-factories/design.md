@@ -52,6 +52,10 @@ A global source enum, `Map<Object, Object>`, or generic source-result hierarchy 
 
 ### D003 - A provider source flow owns its internal stages
 
+A provider source flow is the compositional boundary. Its source input, importer, and source result live beside its `Source` and `SourceFactory` in the owning pipeline's provider package. Those types express the tax-domain handoff: `IbkrSourceResult` implements `SelfDirectedInvestmentSourceResult`, `JpmpiSourceResult` implements `ManagedInvestmentSourceResult`, and `CitiSourceResult` implements `ForeignSavingsSourceResult`.
+
+Ingestion keeps source-material mechanics only: the IBKR Flex API, XML mapper, and table extractors remain under `ingestion/trade/ibkr`; the JPMPI PDF provider and statement mapper remain under `ingestion/taxstatement/jpmpi`; and the Citi statement mapper and table extractor remain under `ingestion/transaction/citi`. `SelfDirectedInvestmentSourceResult` remains in the shared self-directed pipeline package as the provider-neutral interface; `IbkrSourceResult` is its provider-specific record implementation. Immutable source inputs are records. `JpmpiSourceResult` remains a class because the mapper incrementally adds its reported amounts.
+
 A provider source flow is the compositional boundary:
 
 - JPMPI source flow owns `JpmpiPdfProvider`, `JpmpiMapper`, and `JpmpiImporter`.
@@ -71,7 +75,7 @@ flowchart TD
         direction TB
         Dispatcher["SourceFactoryDispatcher.java proposed<br/>selects a typed source flow"]
         CitiFlow["CitiForeignSavingsSource.java proposed<br/>runs the selected Citi source input"]
-        CitiResult(["CitiForeignSavingsSourceResult.java<br/>Citi facts and issues"])
+        CitiResult(["CitiSourceResult.java<br/>Citi facts and issues"])
         FutureFlow["FutureForeignSavingsSource.java proposed<br/>runs its selected source input"]
         FutureResult(["FutureForeignSavingsSourceResult.java<br/>future facts and issues"])
         SourceResults(["List ForeignSavingsSourceResult<br/>provider-neutral source facts"])

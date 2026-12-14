@@ -1,5 +1,7 @@
 package com.helper.pipeline.managedinvestment.jpmpi;
 
+import com.helper.ingestion.taxstatement.jpmpi.JpmpiMapper;
+import com.helper.ingestion.taxstatement.jpmpi.JpmpiPdfProvider;
 import com.helper.util.pdf.Pdf;
 import com.helper.util.pdf.text.PdfTextDocument;
 import java.io.IOException;

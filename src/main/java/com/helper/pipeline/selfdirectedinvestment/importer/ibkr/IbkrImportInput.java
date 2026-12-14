@@ -1,5 +1,6 @@
 package com.helper.pipeline.selfdirectedinvestment.importer.ibkr;
 
+
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 
 import java.nio.file.Path;
@@ -9,11 +10,11 @@ import java.util.Objects;
 /**
  * IBKR-specific configuration and the date range to retrieve from Flex.
  */
-public class IbkrImportInput implements SelfDirectedInvestmentSourceInput {
-    private final Path configPath;
-    private final LocalDate requestedStartDate;
-    private final LocalDate requestedEndDate;
-
+public record IbkrImportInput(
+        Path configPath,
+        LocalDate requestedStartDate,
+        LocalDate requestedEndDate
+) implements SelfDirectedInvestmentSourceInput {
     /**
      * Creates an IBKR import request.
      *
@@ -21,10 +22,9 @@ public class IbkrImportInput implements SelfDirectedInvestmentSourceInput {
      * @param requestedStartDate first date requested from IBKR
      * @param requestedEndDate last date requested from IBKR
      */
-    public IbkrImportInput(Path configPath, LocalDate requestedStartDate, LocalDate requestedEndDate) {
-        this.configPath = configPath;
-        this.requestedStartDate = Objects.requireNonNull(requestedStartDate, "requestedStartDate");
-        this.requestedEndDate = Objects.requireNonNull(requestedEndDate, "requestedEndDate");
+    public IbkrImportInput {
+        requestedStartDate = Objects.requireNonNull(requestedStartDate, "requestedStartDate");
+        requestedEndDate = Objects.requireNonNull(requestedEndDate, "requestedEndDate");
         if (requestedEndDate.isBefore(requestedStartDate)) {
             throw new IllegalArgumentException("requestedEndDate must not be before requestedStartDate");
         }

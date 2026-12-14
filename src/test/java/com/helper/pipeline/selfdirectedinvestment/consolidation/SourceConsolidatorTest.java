@@ -21,6 +21,7 @@ import com.helper.issue.IssueSeverity;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
 import com.helper.pipeline.selfdirectedinvestment.importer.Position;
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrSourceResult;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -157,7 +158,7 @@ public class SourceConsolidatorTest {
             List<Issue> issues
     ) {
         return new PreparedSource(
-                new SelfDirectedInvestmentSourceResult(
+                new IbkrSourceResult(
                         securities,
                         trades,
                         positions,

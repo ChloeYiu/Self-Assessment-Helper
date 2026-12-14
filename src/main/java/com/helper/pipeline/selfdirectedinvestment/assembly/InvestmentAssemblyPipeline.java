@@ -108,7 +108,7 @@ public class InvestmentAssemblyPipeline {
             }
             for (SelfDirectedInvestmentSourceResult importResult : sourceFlow.get().runImport()) {
                 SecuritySupportResult supportResult = securitySupportResolver.resolveDividendSupport(
-                        importResult.getSecurities(),
+                        importResult.securities(),
                         securityConfigs,
                         executableDividendMethods);
                 preparedSources.add(new PreparedSource(importResult, supportResult));

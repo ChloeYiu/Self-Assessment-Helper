@@ -1,4 +1,4 @@
-package com.helper.pipeline.managedinvestment.jpmpi;
+package com.helper.ingestion.taxstatement.jpmpi;
 
 import com.helper.issue.IssueCode;
 

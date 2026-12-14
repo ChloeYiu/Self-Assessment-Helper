@@ -55,7 +55,7 @@ public class SourceConsolidator {
 
         for (PreparedSource preparedSource : preparedSources) {
             Objects.requireNonNull(preparedSource, "preparedSource");
-            addIssues(preparedSource.sourceImportResult().getIssues(), issuesByKey);
+            addIssues(preparedSource.sourceImportResult().issues(), issuesByKey);
             addIssues(preparedSource.securitySupportResult().getIssues(), issuesByKey);
             addSource(preparedSource, holdingCutoffDate, buildersByIsin, holdingsByIsin, issuesByKey);
         }
@@ -104,9 +104,9 @@ public class SourceConsolidator {
                     isin,
                     ignored -> new ConsolidatedSecurityFacts.Builder(security, config));
             addMetadataDifferenceIssue(builder.security(), security, issuesByKey);
-            addMatchingTrades(importResult.getTrades(), isin, builder);
+            addMatchingTrades(importResult.trades(), isin, builder);
             addMatchingPositions(
-                    importResult.getPositions(),
+                    importResult.positions(),
                     security,
                     isin,
                     holdingCutoffDate,
