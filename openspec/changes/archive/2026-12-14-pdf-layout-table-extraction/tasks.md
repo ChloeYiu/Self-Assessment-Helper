@@ -12,5 +12,7 @@
 
 ## 3. Provider adoption
 
-- [ ] 3.1 Update the Citi mapper to select its table region and definition, call the generic extractor, and translate its issue codes; verify the supplied Citi mapper flow produces complete Transaction History tables for all selected statements.
-- [ ] 3.2 Add a provider-specific HSBC table definition only when HSBC savings onboarding starts; verify its long FPS description remains in the description column.
+- [x] 3.1 Update the Citi mapper to select its table region and definition, call the generic extractor, and translate its issue codes; verify the supplied Citi mapper flow produces complete Transaction History tables for all selected statements.
+  - Evidence: `CitiStatementMapper` selects `CitiTableLayouts` definitions, passes the selected region to `PdfTableExtractor`, and translates unresolved layout results into a Citi issue. `CitiStatementMapperTest`, `PdfTableExtractorTest`, and the full Maven suite passed.
+- [x] 3.2 Defer a provider-specific HSBC table definition to a dedicated HSBC onboarding change; the generic PDF-layout capability does not include provider-specific future onboarding.
+  - Evidence: The reusable layout boundary is complete. HSBC table definition and long-description verification will be specified with the HSBC source change, rather than kept as an incomplete task in this completed generic capability.
