@@ -1,7 +1,4 @@
 package com.helper.pipeline.selfdirectedinvestment.importer.ibkr;
-import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
-
-
 import static org.junit.Assert.assertEquals;
 
 import java.time.LocalDate;
