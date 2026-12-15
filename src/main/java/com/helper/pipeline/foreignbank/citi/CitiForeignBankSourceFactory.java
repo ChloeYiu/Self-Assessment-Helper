@@ -29,13 +29,17 @@ public final class CitiForeignBankSourceFactory
     /** Creates a flow when the supplied input is a Citi foreign-bank source input. */
     @Override
     public Source<ForeignBankSourceResult> create(ForeignBankSourceInput sourceInput) {
-        if (!(Objects.requireNonNull(sourceInput, "sourceInput")
-                instanceof CitiForeignBankSourceInput)) {
-            throw new IllegalArgumentException("Citi source requires CitiForeignBankSourceInput");
-        }
         return new CitiForeignBankSource(
-                (CitiForeignBankSourceInput) sourceInput,
+                requireCitiInput(sourceInput),
                 statementMapper,
                 statementImporter);
+    }
+
+    private static CitiForeignBankSourceInput requireCitiInput(ForeignBankSourceInput sourceInput) {
+        if (Objects.requireNonNull(sourceInput, "sourceInput")
+                instanceof CitiForeignBankSourceInput citiInput) {
+            return citiInput;
+        }
+        throw new IllegalArgumentException("Citi source requires CitiForeignBankSourceInput");
     }
 }

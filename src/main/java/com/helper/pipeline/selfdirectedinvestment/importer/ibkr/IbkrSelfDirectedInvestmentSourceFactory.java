@@ -27,9 +27,13 @@ public final class IbkrSelfDirectedInvestmentSourceFactory
     /** Creates a flow when the supplied input is an IBKR import request. */
     @Override
     public Source<SelfDirectedInvestmentSourceResult> create(SelfDirectedInvestmentSourceInput sourceInput) {
-        if (!(Objects.requireNonNull(sourceInput, "sourceInput") instanceof IbkrImportInput)) {
-            throw new IllegalArgumentException("IBKR source requires IbkrImportInput");
+        return new IbkrSelfDirectedInvestmentSource(requireIbkrInput(sourceInput), importer);
+    }
+
+    private static IbkrImportInput requireIbkrInput(SelfDirectedInvestmentSourceInput sourceInput) {
+        if (Objects.requireNonNull(sourceInput, "sourceInput") instanceof IbkrImportInput ibkrInput) {
+            return ibkrInput;
         }
-        return new IbkrSelfDirectedInvestmentSource((IbkrImportInput) sourceInput, importer);
+        throw new IllegalArgumentException("IBKR source requires IbkrImportInput");
     }
 }

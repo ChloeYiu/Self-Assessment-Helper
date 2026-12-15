@@ -25,9 +25,13 @@ public final class JpmpiManagedInvestmentSourceFactory
     /** Creates a flow when the supplied input is a JPMPI source input. */
     @Override
     public Source<ManagedInvestmentSourceResult> create(ManagedInvestmentSourceInput sourceInput) {
-        if (!(Objects.requireNonNull(sourceInput, "sourceInput") instanceof JpmpiSourceInput)) {
-            throw new IllegalArgumentException("JPMPI source requires JpmpiSourceInput");
+        return new JpmpiManagedInvestmentSource(requireJpmpiInput(sourceInput), importer);
+    }
+
+    private static JpmpiSourceInput requireJpmpiInput(ManagedInvestmentSourceInput sourceInput) {
+        if (Objects.requireNonNull(sourceInput, "sourceInput") instanceof JpmpiSourceInput jpmpiInput) {
+            return jpmpiInput;
         }
-        return new JpmpiManagedInvestmentSource((JpmpiSourceInput) sourceInput, importer);
+        throw new IllegalArgumentException("JPMPI source requires JpmpiSourceInput");
     }
 }
