@@ -5,7 +5,7 @@ import com.helper.pipeline.TaxPipeline;
 import com.helper.pipeline.managedinvestment.jpmpi.JpmpiManagedInvestmentSourceFactory;
 import com.helper.pipeline.source.SourceFactory;
 import com.helper.pipeline.source.SourceFactoryDispatcher;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
 import com.helper.support.registry.Registry;
@@ -23,15 +23,15 @@ import java.util.Optional;
  */
 public final class ManagedInvestmentPipeline implements TaxPipeline {
     private static final String ISSUE_SOURCE = "managed-investment-pipeline";
-    private static final Map<ManagedInvestmentSource, SourceFactory<
+    private static final Map<ManagedInvestmentSourceType, SourceFactory<
             ManagedInvestmentSourceInput,
             ManagedInvestmentSourceResult>> SOURCE_FACTORIES_BY_SOURCE = Map.of(
-                    ManagedInvestmentSource.JPMPI,
+                    ManagedInvestmentSourceType.JPMPI,
                     new JpmpiManagedInvestmentSourceFactory());
 
     private final ManagedInvestmentPipelineInput input;
     private final SourceFactoryDispatcher<
-            ManagedInvestmentSource,
+            ManagedInvestmentSourceType,
             ManagedInvestmentSourceInput,
             ManagedInvestmentSourceResult> sourceFactoryDispatcher;
     private final ManagedInvestmentResultAssembler resultAssembler;
@@ -46,7 +46,7 @@ public final class ManagedInvestmentPipeline implements TaxPipeline {
 
     ManagedInvestmentPipeline(
             ManagedInvestmentPipelineInput input,
-            Map<ManagedInvestmentSource, SourceFactory<
+            Map<ManagedInvestmentSourceType, SourceFactory<
                     ManagedInvestmentSourceInput,
                     ManagedInvestmentSourceResult>> sourceFactories,
             ManagedInvestmentResultAssembler resultAssembler
@@ -63,15 +63,15 @@ public final class ManagedInvestmentPipeline implements TaxPipeline {
         TaxCalculationRequest calculationRequest = Objects.requireNonNull(request, "request");
         List<ManagedInvestmentSourceResult> sourceResults = new ArrayList<>();
         List<Issue> issues = new ArrayList<>();
-        for (Map.Entry<ManagedInvestmentSource, ManagedInvestmentSourceInput> entry
+        for (Map.Entry<ManagedInvestmentSourceType, ManagedInvestmentSourceInput> entry
                 : input.getSourceInputs().entrySet()) {
-            Optional<SourceFlow<ManagedInvestmentSourceResult>> sourceFlow =
-                    sourceFactoryDispatcher.createSourceFlow(entry.getKey(), entry.getValue());
-            if (sourceFlow.isEmpty()) {
+            Optional<Source<ManagedInvestmentSourceResult>> source =
+                    sourceFactoryDispatcher.createSource(entry.getKey(), entry.getValue());
+            if (source.isEmpty()) {
                 issues.add(unregisteredSourceIssue(entry.getKey()));
                 continue;
             }
-            sourceResults.addAll(sourceFlow.get().runImport());
+            sourceResults.addAll(source.get().runImport());
         }
         ManagedInvestmentPipelineResult assembledResult = resultAssembler.assemble(
                 calculationRequest.taxYear(), sourceResults);
@@ -79,7 +79,7 @@ public final class ManagedInvestmentPipeline implements TaxPipeline {
         return new ManagedInvestmentPipelineResult(assembledResult.reportedAmounts(), issues);
     }
 
-    private static Issue unregisteredSourceIssue(ManagedInvestmentSource source) {
+    private static Issue unregisteredSourceIssue(ManagedInvestmentSourceType source) {
         return new Issue(
                 ManagedInvestmentIssueCode.SOURCE_NOT_REGISTERED,
                 IssueSeverity.ERROR,

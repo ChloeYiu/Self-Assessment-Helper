@@ -15,12 +15,13 @@ import com.helper.income.implementation.Security;
 import com.helper.income.implementation.Trade;
 import com.helper.income.implementation.TradeType;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceType;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
 import com.helper.pipeline.selfdirectedinvestment.importer.Position;
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
+import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrSourceResult;
 import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImportInput;
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResolver;
 import com.helper.pipeline.source.SourceFactory;
@@ -44,13 +45,13 @@ public class InvestmentAssemblyPipelineTest {
         InvestmentAssemblyPipeline pipeline = new InvestmentAssemblyPipeline(
                 new SecurityConfigs(List.of(config(acwi.getIdentifier()))),
                 Set.of(DividendCalculationMethodType.NON_UK_ACCUMULATING_FUND),
-                Map.of(SelfDirectedInvestmentSource.IBKR, factory),
+                Map.of(SelfDirectedInvestmentSourceType.IBKR, factory),
                 new SecuritySupportResolver(),
                 new SourceConsolidator());
         SelfDirectedInvestmentPipelineInput input = new SelfDirectedInvestmentPipelineInput(
                 List.of(),
                 Map.of(
-                        SelfDirectedInvestmentSource.IBKR,
+                        SelfDirectedInvestmentSourceType.IBKR,
                         new IbkrImportInput(null, LocalDate.of(2024, 10, 6), LocalDate.of(2026, 5, 5))));
 
         SourceConsolidationResult result = pipeline.assemble(TaxYear.of(2025), input);
@@ -69,7 +70,7 @@ public class InvestmentAssemblyPipelineTest {
             BigDecimal quantity
     ) {
         LocalDate cutoffDate = LocalDate.of(2024, 10, 6);
-        return new SelfDirectedInvestmentSourceResult(
+        return new IbkrSourceResult(
                 List.of(security),
                 List.of(new Trade(
                         tradeId,

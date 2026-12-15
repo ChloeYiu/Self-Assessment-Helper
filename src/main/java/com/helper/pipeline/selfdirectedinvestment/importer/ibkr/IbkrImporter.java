@@ -1,19 +1,18 @@
 package com.helper.pipeline.selfdirectedinvestment.importer.ibkr;
+import com.helper.ingestion.trade.ibkr.IbkrApiProvider;
+import com.helper.ingestion.trade.ibkr.IbkrFlexStatementMapper;
+import com.helper.ingestion.trade.ibkr.IbkrPositionExtractor;
+import com.helper.ingestion.trade.ibkr.IbkrSecurityExtractor;
+import com.helper.ingestion.trade.ibkr.IbkrTradeExtractor;
+import com.helper.pipeline.selfdirectedinvestment.importer.SourceImporter;
+import com.helper.pipeline.selfdirectedinvestment.importer.Position;
+
 
 import com.helper.income.implementation.Security;
 import com.helper.income.implementation.Trade;
-import com.helper.ingestion.trade.ibkr.IbkrApiProvider;
-import com.helper.ingestion.trade.ibkr.IbkrFlexStatementMapper;
-import com.helper.ingestion.trade.ibkr.IbkrSecurityExtractor;
-import com.helper.ingestion.trade.ibkr.IbkrPositionExtractor;
-import com.helper.ingestion.trade.ibkr.IbkrTradeExtractor;
 import com.helper.issue.Issue;
-import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
-import com.helper.pipeline.selfdirectedinvestment.importer.Position;
-import com.helper.pipeline.selfdirectedinvestment.importer.SourceImporter;
 import com.helper.util.table.TabularDocument;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -50,7 +49,7 @@ public class IbkrImporter implements SourceImporter<IbkrImportInput> {
 
     /** Retrieves, maps, and normalizes IBKR Flex statements into securities and trades. */
     @Override
-    public SelfDirectedInvestmentSourceResult importSource(IbkrImportInput input) throws IOException, InterruptedException {
+    public IbkrSourceResult importSource(IbkrImportInput input) throws IOException, InterruptedException {
         IbkrImportInput importInput = Objects.requireNonNull(input, "input");
         IbkrApiProvider provider = apiProvider == null
                 ? createApiProvider(importInput)
@@ -71,7 +70,7 @@ public class IbkrImporter implements SourceImporter<IbkrImportInput> {
         List<Position> positions = positionExtractor.extractPositions(
                 document, importInput.getRequestedStartDate());
 
-        return new SelfDirectedInvestmentSourceResult(
+        return new IbkrSourceResult(
                 securities,
                 trades,
                 positions,

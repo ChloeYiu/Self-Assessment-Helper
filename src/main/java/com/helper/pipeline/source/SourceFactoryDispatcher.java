@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Selects a typed source flow from one pipeline's source-factory registrations. */
+/** Selects a typed source from one pipeline's source-factory registrations. */
 public final class SourceFactoryDispatcher<S, I, R> {
     private final Map<S, SourceFactory<I, R>> factoriesBySource;
 
@@ -26,14 +26,14 @@ public final class SourceFactoryDispatcher<S, I, R> {
      *
      * @param source source identity selected for the pipeline run
      * @param sourceInput source-specific input selected for the pipeline run
-     * @return the registered source flow, or empty when no factory is registered
+     * @return the registered source, or empty when no factory is registered
      */
-    public Optional<SourceFlow<R>> createSourceFlow(S source, I sourceInput) {
+    public Optional<Source<R>> createSource(S source, I sourceInput) {
         SourceFactory<I, R> factory = factoriesBySource.get(Objects.requireNonNull(source, "source"));
         if (factory == null) {
             return Optional.empty();
         }
         return Optional.of(Objects.requireNonNull(
-                factory.create(Objects.requireNonNull(sourceInput, "sourceInput")), "sourceFlow"));
+                factory.create(Objects.requireNonNull(sourceInput, "sourceInput")), "source"));
     }
 }

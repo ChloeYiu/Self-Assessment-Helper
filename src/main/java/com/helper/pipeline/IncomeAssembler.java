@@ -11,7 +11,7 @@ import com.helper.income.implementation.UkDividendIncome;
 import com.helper.income.implementation.UkSavingsIncome;
 import com.helper.issue.Issue;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineResult;
-import com.helper.pipeline.foreignsavings.ForeignSavingsPipelineResult;
+import com.helper.pipeline.foreignbank.ForeignBankPipelineResult;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineResult;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -30,7 +30,7 @@ public final class IncomeAssembler {
     private static final Map<Class<? extends TaxPipelineResult>, ResultHandler> RESULT_HANDLERS = Map.of(
             SelfDirectedInvestmentPipelineResult.class, IncomeAssembler::addSelfDirectedInvestmentResult,
             ManagedInvestmentPipelineResult.class, IncomeAssembler::addManagedInvestmentResult,
-            ForeignSavingsPipelineResult.class, IncomeAssembler::addForeignSavingsResult);
+            ForeignBankPipelineResult.class, IncomeAssembler::addForeignBankResult);
 
     private final UkDividendIncome ukDividendIncome;
     private final ForeignDividendIncome foreignDividendIncome;
@@ -83,9 +83,9 @@ public final class IncomeAssembler {
         managedResult.reportedAmounts().forEach(assembler::addManagedReportedAmount);
     }
 
-    private static void addForeignSavingsResult(IncomeAssembler assembler, TaxPipelineResult result) {
-        ForeignSavingsPipelineResult foreignSavingsResult = (ForeignSavingsPipelineResult) result;
-        foreignSavingsResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
+    private static void addForeignBankResult(IncomeAssembler assembler, TaxPipelineResult result) {
+        ForeignBankPipelineResult foreignBankResult = (ForeignBankPipelineResult) result;
+        foreignBankResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
     }
 
     private void addManagedReportedAmount(IncomeType incomeType, java.math.BigDecimal amountGbp) {

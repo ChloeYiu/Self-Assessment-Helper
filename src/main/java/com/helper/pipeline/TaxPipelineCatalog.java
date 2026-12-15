@@ -1,7 +1,7 @@
 package com.helper.pipeline;
 
-import com.helper.pipeline.foreignsavings.ForeignSavingsPipeline;
-import com.helper.pipeline.foreignsavings.ForeignSavingsPipelineInput;
+import com.helper.pipeline.foreignbank.ForeignBankPipeline;
+import com.helper.pipeline.foreignbank.ForeignBankPipelineInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipeline;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipeline;
@@ -37,10 +37,10 @@ public final class TaxPipelineCatalog {
                 new TaxPipelineDefinition<>(
                         ManagedInvestmentPipelineInput.class,
                         ManagedInvestmentPipeline::new),
-                TaxPipelineType.FOREIGN_SAVINGS,
+                TaxPipelineType.FOREIGN_BANK,
                 new TaxPipelineDefinition<>(
-                        ForeignSavingsPipelineInput.class,
-                        ForeignSavingsPipeline::new)));
+                        ForeignBankPipelineInput.class,
+                        ForeignBankPipeline::new)));
     }
 
     /** Returns the definition for one selected top-level pipeline. */

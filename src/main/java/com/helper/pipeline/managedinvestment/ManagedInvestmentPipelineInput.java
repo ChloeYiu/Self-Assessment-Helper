@@ -10,18 +10,16 @@ import java.util.Objects;
  * <p>Each provider-specific input keeps its document, API, or other acquisition details inside
  * that source's boundary.</p>
  */
-public final class ManagedInvestmentPipelineInput implements TaxPipelineInput {
-    private final Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs;
-
+public record ManagedInvestmentPipelineInput(
+        Map<ManagedInvestmentSourceType, ManagedInvestmentSourceInput> sourceInputs
+) implements TaxPipelineInput {
     /** Creates a run input from source-specific selected inputs. */
-    public ManagedInvestmentPipelineInput(
-            Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs
-    ) {
-        this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
+    public ManagedInvestmentPipelineInput {
+        sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
     }
 
     /** Returns selected opaque inputs keyed by managed-investment source. */
-    public Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> getSourceInputs() {
+    public Map<ManagedInvestmentSourceType, ManagedInvestmentSourceInput> getSourceInputs() {
         return sourceInputs;
     }
 }

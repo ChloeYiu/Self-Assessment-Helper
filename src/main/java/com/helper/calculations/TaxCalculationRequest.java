@@ -3,14 +3,14 @@ package com.helper.calculations;
 import com.helper.config.TaxYear;
 import com.helper.pipeline.TaxPipelineInput;
 import com.helper.pipeline.TaxPipelineType;
-import com.helper.pipeline.foreignsavings.ForeignSavingsSource;
-import com.helper.pipeline.foreignsavings.ForeignSavingsPipelineInput;
-import com.helper.pipeline.foreignsavings.citi.CitiForeignSavingsSourceInput;
+import com.helper.pipeline.foreignbank.ForeignBankSourceType;
+import com.helper.pipeline.foreignbank.ForeignBankPipelineInput;
+import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
-import com.helper.pipeline.managedinvestment.ManagedInvestmentSource;
+import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceType;
 import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceType;
 import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImportInput;
 import com.helper.util.pdf.Pdf;
 import java.io.IOException;
@@ -47,19 +47,19 @@ public record TaxCalculationRequest(
                         new SelfDirectedInvestmentPipelineInput(
                                 List.of(),
                                 Map.of(
-                                        SelfDirectedInvestmentSource.IBKR,
+                                        SelfDirectedInvestmentSourceType.IBKR,
                                         new IbkrImportInput(
                                                 null,
                                                 taxYear.getStartDate().minusMonths(6),
                                                 taxYear.getEndDate().plusMonths(1)))),
                         TaxPipelineType.MANAGED_INVESTMENT,
                         new ManagedInvestmentPipelineInput(Map.of(
-                                ManagedInvestmentSource.JPMPI,
+                                ManagedInvestmentSourceType.JPMPI,
                                 new JpmpiSourceInput(List.of(new Pdf(DEFAULT_JPMPI_TAX_PACK_PATH))))),
-                        TaxPipelineType.FOREIGN_SAVINGS,
-                        new ForeignSavingsPipelineInput(Map.of(
-                                ForeignSavingsSource.CITI,
-                                new CitiForeignSavingsSourceInput(defaultCitiStatements())))));
+                        TaxPipelineType.FOREIGN_BANK,
+                        new ForeignBankPipelineInput(Map.of(
+                                ForeignBankSourceType.CITI,
+                                new CitiForeignBankSourceInput(defaultCitiStatements())))));
     }
 
     private static List<Pdf> defaultCitiStatements() throws IOException {

@@ -3,11 +3,11 @@ package com.helper.pipeline.selfdirectedinvestment.importer.ibkr;
 import static org.junit.Assert.assertEquals;
 
 import com.helper.ingestion.trade.ibkr.IbkrApiProvider;
+import com.helper.ingestion.trade.ibkr.IbkrFlexStatementMapper;
+import com.helper.ingestion.trade.ibkr.IbkrPositionExtractor;
 import com.helper.ingestion.trade.ibkr.IbkrSecurityExtractor;
 import com.helper.ingestion.trade.ibkr.IbkrTestFixtures;
 import com.helper.ingestion.trade.ibkr.IbkrTradeExtractor;
-import com.helper.ingestion.trade.ibkr.IbkrFlexStatementMapper;
-import com.helper.ingestion.trade.ibkr.IbkrPositionExtractor;
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
 import com.helper.util.api.MockHttpClient;
 import com.helper.util.table.TabularDocument;
@@ -41,17 +41,17 @@ public class IbkrImporterTest {
 
         SelfDirectedInvestmentSourceResult result = importer.importSource(new IbkrImportInput(null, startDate, endDate));
 
-        assertEquals(startDate, result.getRequestedStartDate());
-        assertEquals(endDate, result.getRequestedEndDate());
-        assertEquals(1, result.getSecurities().size());
-        assertEquals("IE00B44Z5B48", result.getSecurities().get(0).getIdentifier());
-        assertEquals(1, result.getTrades().size());
-        assertEquals("BUY_1", result.getTrades().get(0).getTradeId());
-        assertEquals(1, result.getPositions().size());
-        assertEquals("U123", result.getPositions().get(0).accountId());
-        assertEquals("IE00B44Z5B48", result.getPositions().get(0).isin());
-        assertEquals(0, new BigDecimal("10").compareTo(result.getPositions().get(0).quantity()));
-        assertEquals(startDate, result.getPositions().get(0).positionDate());
+        assertEquals(startDate, result.requestedStartDate());
+        assertEquals(endDate, result.requestedEndDate());
+        assertEquals(1, result.securities().size());
+        assertEquals("IE00B44Z5B48", result.securities().get(0).getIdentifier());
+        assertEquals(1, result.trades().size());
+        assertEquals("BUY_1", result.trades().get(0).getTradeId());
+        assertEquals(1, result.positions().size());
+        assertEquals("U123", result.positions().get(0).accountId());
+        assertEquals("IE00B44Z5B48", result.positions().get(0).isin());
+        assertEquals(0, new BigDecimal("10").compareTo(result.positions().get(0).quantity()));
+        assertEquals(startDate, result.positions().get(0).positionDate());
     }
 
     private static Properties properties() {

@@ -4,7 +4,7 @@ A framework-independent Java backend for preparing UK Self Assessment income sum
 
 ## Design and progress
 
-See the active OpenSpec changes for [ACWI dividend validation](openspec/changes/acwi-dividend-validation/proposal.md), [capital gains](openspec/changes/capital-gains-and-multi-year-state/proposal.md), and [other sources/product access](openspec/changes/other-sources-and-product-access/proposal.md). The completed [ACWI delivery](openspec/changes/archive/2026-11-24-acwi-dividend-run/proposal.md) and [managed-investment onboarding](openspec/changes/archive/2026-11-24-onboard-managed-investment/proposal.md) changes are archived.
+See the active OpenSpec changes for [ACWI dividend validation](openspec/changes/acwi-dividend-validation/proposal.md) and [capital gains](openspec/changes/capital-gains-and-multi-year-state/proposal.md). The completed [ACWI delivery](openspec/changes/archive/2026-11-24-acwi-dividend-run/proposal.md), [managed-investment onboarding](openspec/changes/archive/2026-11-24-onboard-managed-investment/proposal.md), [provider-source factories](openspec/changes/archive/2026-12-14-add-source-provider-factories/proposal.md), [Citi foreign-bank import](openspec/changes/archive/2026-12-14-citi-foreign-savings/proposal.md), and [PDF-layout table extraction](openspec/changes/archive/2026-12-14-pdf-layout-table-extraction/proposal.md) changes are archived.
 
 The current code includes income calculations, IBKR/ERI parsing, FX services, and shared document models. The complete source-to-summary workflow is still being connected. The task record distinguishes implemented components from partial work and scaffolds.
 

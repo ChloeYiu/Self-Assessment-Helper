@@ -1,4 +1,8 @@
 package com.helper.pipeline.managedinvestment.jpmpi;
+import com.helper.ingestion.taxstatement.jpmpi.JpmpiIssueCode;
+import com.helper.ingestion.taxstatement.jpmpi.JpmpiMapper;
+import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceResult;
+
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

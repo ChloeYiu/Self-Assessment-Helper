@@ -7,7 +7,7 @@ import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentIssueCode;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceType;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.PreparedSource;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
@@ -18,7 +18,7 @@ import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResolve
 import com.helper.pipeline.selfdirectedinvestment.support.SecuritySupportResult;
 import com.helper.pipeline.source.SourceFactory;
 import com.helper.pipeline.source.SourceFactoryDispatcher;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,16 +30,16 @@ import java.util.Set;
 /** Coordinates broker imports, support resolution, and cross-broker consolidation for one tax run. */
 public class InvestmentAssemblyPipeline {
     private static final String ISSUE_SOURCE = "investment-assembly-pipeline";
-    private static final Map<SelfDirectedInvestmentSource, SourceFactory<
+    private static final Map<SelfDirectedInvestmentSourceType, SourceFactory<
             SelfDirectedInvestmentSourceInput,
             SelfDirectedInvestmentSourceResult>> SOURCE_FACTORIES_BY_SOURCE = Map.of(
-                    SelfDirectedInvestmentSource.IBKR,
+                    SelfDirectedInvestmentSourceType.IBKR,
                     new IbkrSelfDirectedInvestmentSourceFactory());
 
     private final SecurityConfigs securityConfigs;
     private final Set<DividendCalculationMethodType> executableDividendMethods;
     private final SourceFactoryDispatcher<
-            SelfDirectedInvestmentSource,
+            SelfDirectedInvestmentSourceType,
             SelfDirectedInvestmentSourceInput,
             SelfDirectedInvestmentSourceResult> sourceFactoryDispatcher;
     private final SecuritySupportResolver securitySupportResolver;
@@ -67,7 +67,7 @@ public class InvestmentAssemblyPipeline {
     public InvestmentAssemblyPipeline(
             SecurityConfigs securityConfigs,
             Set<DividendCalculationMethodType> executableDividendMethods,
-            Map<SelfDirectedInvestmentSource, SourceFactory<
+            Map<SelfDirectedInvestmentSourceType, SourceFactory<
                     SelfDirectedInvestmentSourceInput,
                     SelfDirectedInvestmentSourceResult>> sourceFactories,
             SecuritySupportResolver securitySupportResolver,
@@ -98,17 +98,17 @@ public class InvestmentAssemblyPipeline {
         List<PreparedSource> preparedSources = new ArrayList<>();
         List<Issue> assemblyIssues = new ArrayList<>();
 
-        for (Map.Entry<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> entry
+        for (Map.Entry<SelfDirectedInvestmentSourceType, SelfDirectedInvestmentSourceInput> entry
                 : input.getSourceInputs().entrySet()) {
-            Optional<SourceFlow<SelfDirectedInvestmentSourceResult>> sourceFlow = sourceFactoryDispatcher.createSourceFlow(
+            Optional<Source<SelfDirectedInvestmentSourceResult>> source = sourceFactoryDispatcher.createSource(
                     entry.getKey(), entry.getValue());
-            if (sourceFlow.isEmpty()) {
+            if (source.isEmpty()) {
                 assemblyIssues.add(unregisteredSourceIssue(entry.getKey()));
                 continue;
             }
-            for (SelfDirectedInvestmentSourceResult importResult : sourceFlow.get().runImport()) {
+            for (SelfDirectedInvestmentSourceResult importResult : source.get().runImport()) {
                 SecuritySupportResult supportResult = securitySupportResolver.resolveDividendSupport(
-                        importResult.getSecurities(),
+                        importResult.securities(),
                         securityConfigs,
                         executableDividendMethods);
                 preparedSources.add(new PreparedSource(importResult, supportResult));
@@ -124,7 +124,7 @@ public class InvestmentAssemblyPipeline {
                 assemblyIssues);
     }
 
-    private static Issue unregisteredSourceIssue(SelfDirectedInvestmentSource source) {
+    private static Issue unregisteredSourceIssue(SelfDirectedInvestmentSourceType source) {
         return new Issue(
                 SelfDirectedInvestmentIssueCode.SOURCE_NOT_REGISTERED,
                 IssueSeverity.ERROR,

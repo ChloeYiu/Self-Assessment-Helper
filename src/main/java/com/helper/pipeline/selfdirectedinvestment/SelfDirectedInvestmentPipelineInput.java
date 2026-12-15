@@ -8,22 +8,19 @@ import java.util.Map;
 import java.util.Objects;
 
 /** Shared opening state and selected broker inputs for self-directed investment. */
-public class SelfDirectedInvestmentPipelineInput implements TaxPipelineInput {
-    private final List<CarryForwardSnapshot> openingCapitalGainSnapshots;
-    private final Map<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> sourceInputs;
-
+public record SelfDirectedInvestmentPipelineInput(
+        List<CarryForwardSnapshot> openingCapitalGainSnapshots,
+        Map<SelfDirectedInvestmentSourceType, SelfDirectedInvestmentSourceInput> sourceInputs
+) implements TaxPipelineInput {
     /** Creates shared state with no selected broker source; used for direct consolidation only. */
     public SelfDirectedInvestmentPipelineInput(List<CarryForwardSnapshot> openingCapitalGainSnapshots) {
         this(openingCapitalGainSnapshots, Map.of());
     }
 
     /** Creates shared tax-run state and the selected broker-specific import inputs. */
-    public SelfDirectedInvestmentPipelineInput(
-            List<CarryForwardSnapshot> openingCapitalGainSnapshots,
-            Map<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> sourceInputs
-    ) {
-        this.openingCapitalGainSnapshots = ListUtils.copyOrEmpty(openingCapitalGainSnapshots);
-        this.sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
+    public SelfDirectedInvestmentPipelineInput {
+        openingCapitalGainSnapshots = ListUtils.copyOrEmpty(openingCapitalGainSnapshots);
+        sourceInputs = Map.copyOf(Objects.requireNonNull(sourceInputs, "sourceInputs"));
     }
 
     /** Returns supplied opening capital-gain carry-forward snapshots. */
@@ -32,7 +29,7 @@ public class SelfDirectedInvestmentPipelineInput implements TaxPipelineInput {
     }
 
     /** Returns the selected broker source inputs for this calculation run. */
-    public Map<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> getSourceInputs() {
+    public Map<SelfDirectedInvestmentSourceType, SelfDirectedInvestmentSourceInput> getSourceInputs() {
         return sourceInputs;
     }
 
