@@ -11,7 +11,7 @@ import java.util.Objects;
  * boundary.</p>
  */
 public record ForeignBankPipelineInput(
-        Map<ForeignBankSource, ForeignBankSourceInput> sourceInputs
+        Map<ForeignBankSourceType, ForeignBankSourceInput> sourceInputs
 ) implements TaxPipelineInput {
     /** Creates foreign-bank pipeline input from source-specific selected inputs. */
     public ForeignBankPipelineInput {
@@ -19,7 +19,7 @@ public record ForeignBankPipelineInput(
     }
 
     /** Returns selected opaque inputs keyed by foreign-bank source. */
-    public Map<ForeignBankSource, ForeignBankSourceInput> getSourceInputs() {
+    public Map<ForeignBankSourceType, ForeignBankSourceInput> getSourceInputs() {
         return sourceInputs;
     }
 }

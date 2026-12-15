@@ -1,18 +1,14 @@
 package com.helper.pipeline.foreignbank.citi;
-import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceInput;
-import com.helper.pipeline.foreignbank.citi.CitiStatementImporter;
-
-
 import com.helper.ingestion.transaction.citi.CitiStatementMapper;
 import com.helper.pipeline.foreignbank.ForeignBankSourceResult;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** Imports selected Citi statements into foreign-bank source results. */
-public final class CitiForeignBankSource implements SourceFlow<ForeignBankSourceResult> {
+public final class CitiForeignBankSource implements Source<ForeignBankSourceResult> {
     private final CitiForeignBankSourceInput sourceInput;
     private final CitiStatementMapper statementMapper;
     private final CitiStatementImporter statementImporter;

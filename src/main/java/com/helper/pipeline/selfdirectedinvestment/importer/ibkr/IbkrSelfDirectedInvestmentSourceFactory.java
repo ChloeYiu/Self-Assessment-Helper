@@ -6,7 +6,7 @@ import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImporter;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
 import com.helper.pipeline.source.SourceFactory;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.util.Objects;
 
 /** Creates IBKR self-directed investment source flows from IBKR-specific import inputs. */
@@ -26,7 +26,7 @@ public final class IbkrSelfDirectedInvestmentSourceFactory
 
     /** Creates a flow when the supplied input is an IBKR import request. */
     @Override
-    public SourceFlow<SelfDirectedInvestmentSourceResult> create(SelfDirectedInvestmentSourceInput sourceInput) {
+    public Source<SelfDirectedInvestmentSourceResult> create(SelfDirectedInvestmentSourceInput sourceInput) {
         if (!(Objects.requireNonNull(sourceInput, "sourceInput") instanceof IbkrImportInput)) {
             throw new IllegalArgumentException("IBKR source requires IbkrImportInput");
         }

@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Imports one prepared provider source into typed source results. */
 @FunctionalInterface
-public interface SourceFlow<R> {
+public interface Source<R> {
     /**
      * Runs the prepared provider import.
      *

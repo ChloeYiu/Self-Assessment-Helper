@@ -11,7 +11,7 @@ import java.util.Objects;
  * that source's boundary.</p>
  */
 public record ManagedInvestmentPipelineInput(
-        Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> sourceInputs
+        Map<ManagedInvestmentSourceType, ManagedInvestmentSourceInput> sourceInputs
 ) implements TaxPipelineInput {
     /** Creates a run input from source-specific selected inputs. */
     public ManagedInvestmentPipelineInput {
@@ -19,7 +19,7 @@ public record ManagedInvestmentPipelineInput(
     }
 
     /** Returns selected opaque inputs keyed by managed-investment source. */
-    public Map<ManagedInvestmentSource, ManagedInvestmentSourceInput> getSourceInputs() {
+    public Map<ManagedInvestmentSourceType, ManagedInvestmentSourceInput> getSourceInputs() {
         return sourceInputs;
     }
 }

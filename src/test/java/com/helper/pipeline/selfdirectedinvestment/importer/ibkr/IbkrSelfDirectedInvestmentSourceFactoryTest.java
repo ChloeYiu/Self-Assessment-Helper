@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.Test;
@@ -22,7 +22,7 @@ public class IbkrSelfDirectedInvestmentSourceFactoryTest {
                 List.of(), List.of(), List.of(), input.getRequestedStartDate(), input.getRequestedEndDate(), List.of());
         when(importer.importSource(input)).thenReturn(expectedResult);
 
-        SourceFlow<SelfDirectedInvestmentSourceResult> flow =
+        Source<SelfDirectedInvestmentSourceResult> flow =
                 new IbkrSelfDirectedInvestmentSourceFactory(importer).create(input);
 
         assertEquals(List.of(expectedResult), flow.runImport());

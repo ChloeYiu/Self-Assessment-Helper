@@ -3,14 +3,14 @@ import com.helper.pipeline.managedinvestment.jpmpi.JpmpiImporter;
 import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
 
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceResult;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** Imports the selected JPMPI annual tax packs into managed-investment source results. */
-public final class JpmpiManagedInvestmentSource implements SourceFlow<ManagedInvestmentSourceResult> {
+public final class JpmpiManagedInvestmentSource implements Source<ManagedInvestmentSourceResult> {
     private final JpmpiSourceInput sourceInput;
     private final JpmpiImporter importer;
 

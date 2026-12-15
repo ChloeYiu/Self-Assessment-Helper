@@ -4,7 +4,7 @@ import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceResult;
 import com.helper.pipeline.source.SourceFactory;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.util.Objects;
 
 /** Creates JPMPI source flows from JPMPI-specific managed-investment input. */
@@ -24,7 +24,7 @@ public final class JpmpiManagedInvestmentSourceFactory
 
     /** Creates a flow when the supplied input is a JPMPI source input. */
     @Override
-    public SourceFlow<ManagedInvestmentSourceResult> create(ManagedInvestmentSourceInput sourceInput) {
+    public Source<ManagedInvestmentSourceResult> create(ManagedInvestmentSourceInput sourceInput) {
         if (!(Objects.requireNonNull(sourceInput, "sourceInput") instanceof JpmpiSourceInput)) {
             throw new IllegalArgumentException("JPMPI source requires JpmpiSourceInput");
         }

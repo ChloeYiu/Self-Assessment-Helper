@@ -15,7 +15,7 @@ import com.helper.income.implementation.Security;
 import com.helper.income.implementation.Trade;
 import com.helper.income.implementation.TradeType;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceType;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceInput;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
@@ -45,13 +45,13 @@ public class InvestmentAssemblyPipelineTest {
         InvestmentAssemblyPipeline pipeline = new InvestmentAssemblyPipeline(
                 new SecurityConfigs(List.of(config(acwi.getIdentifier()))),
                 Set.of(DividendCalculationMethodType.NON_UK_ACCUMULATING_FUND),
-                Map.of(SelfDirectedInvestmentSource.IBKR, factory),
+                Map.of(SelfDirectedInvestmentSourceType.IBKR, factory),
                 new SecuritySupportResolver(),
                 new SourceConsolidator());
         SelfDirectedInvestmentPipelineInput input = new SelfDirectedInvestmentPipelineInput(
                 List.of(),
                 Map.of(
-                        SelfDirectedInvestmentSource.IBKR,
+                        SelfDirectedInvestmentSourceType.IBKR,
                         new IbkrImportInput(null, LocalDate.of(2024, 10, 6), LocalDate.of(2026, 5, 5))));
 
         SourceConsolidationResult result = pipeline.assemble(TaxYear.of(2025), input);

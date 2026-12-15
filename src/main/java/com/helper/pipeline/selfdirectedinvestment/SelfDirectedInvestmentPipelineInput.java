@@ -10,7 +10,7 @@ import java.util.Objects;
 /** Shared opening state and selected broker inputs for self-directed investment. */
 public record SelfDirectedInvestmentPipelineInput(
         List<CarryForwardSnapshot> openingCapitalGainSnapshots,
-        Map<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> sourceInputs
+        Map<SelfDirectedInvestmentSourceType, SelfDirectedInvestmentSourceInput> sourceInputs
 ) implements TaxPipelineInput {
     /** Creates shared state with no selected broker source; used for direct consolidation only. */
     public SelfDirectedInvestmentPipelineInput(List<CarryForwardSnapshot> openingCapitalGainSnapshots) {
@@ -29,7 +29,7 @@ public record SelfDirectedInvestmentPipelineInput(
     }
 
     /** Returns the selected broker source inputs for this calculation run. */
-    public Map<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> getSourceInputs() {
+    public Map<SelfDirectedInvestmentSourceType, SelfDirectedInvestmentSourceInput> getSourceInputs() {
         return sourceInputs;
     }
 

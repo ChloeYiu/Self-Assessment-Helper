@@ -26,7 +26,7 @@ See [proposal.md](proposal.md) for the motivation. `ManagedInvestmentPipeline` d
 
 | Item | Design |
 | --- | --- |
-| Inputs | `Map<ManagedInvestmentSource, ManagedInvestmentSourceInput>` or `Map<ForeignBankSource, ForeignBankSourceInput>`; the matching pipeline's typed source-factory dispatcher; existing run resources such as FX documents |
+| Inputs | `Map<ManagedInvestmentSourceType, ManagedInvestmentSourceInput>` or `Map<ForeignBankSourceType, ForeignBankSourceInput>`; the matching pipeline's typed source-factory dispatcher; existing run resources such as FX documents |
 | Output | One provider-neutral source result per imported document, followed by the existing pipeline result |
 | Side effects | Source-specific reads such as local document access or provider API retrieval. No source flow mutates an income aggregate or configuration registry. |
 | Validation | A selected source key must be registered for that top-level pipeline. A source flow validates its own provider documents as it does today. |
@@ -36,15 +36,15 @@ See [proposal.md](proposal.md) for the motivation. `ManagedInvestmentPipeline` d
 
 ### D001 - Each pipeline owns its source identity
 
-`ManagedInvestmentPipelineInput` will hold `Map<ManagedInvestmentSource, ManagedInvestmentSourceInput>`; `ForeignBankPipelineInput` will hold `Map<ForeignBankSource, ForeignBankSourceInput>`. Each source type belongs in its pipeline package and lists only sources that pipeline can import. Each source-input interface belongs to its pipeline package and hides provider input mechanics from the outer pipeline.
+`ManagedInvestmentPipelineInput` will hold `Map<ManagedInvestmentSourceType, ManagedInvestmentSourceInput>`; `ForeignBankPipelineInput` will hold `Map<ForeignBankSourceType, ForeignBankSourceInput>`. Each source type belongs in its pipeline package and lists only sources that pipeline can import. Each source-input interface belongs to its pipeline package and hides provider input mechanics from the outer pipeline.
 
-This replaces `DataSource` at this boundary. `DataSource` is a general ingestion-era enum and cannot say which sources are valid for a specific tax pipeline. Pipeline-owned source types make that ownership explicit: `ManagedInvestmentSource.JPMPI` and `ForeignBankSource.CITI` are the initial values, while `ForeignBankSource.HSBC_HK` is added when HSBC is onboarded. The older enum is left unchanged unless another active caller still needs it.
+This replaces `DataSource` at this boundary. `DataSource` is a general ingestion-era enum and cannot say which sources are valid for a specific tax pipeline. Pipeline-owned source types make that ownership explicit: `ManagedInvestmentSourceType.JPMPI` and `ForeignBankSourceType.CITI` are the initial values, while `ForeignBankSourceType.HSBC_HK` is added when HSBC is onboarded. The older enum is left unchanged unless another active caller still needs it.
 
 ### D002 - Use a generic source-factory dispatcher owned by each top-level pipeline
 
-`SourceFactoryDispatcher<S, I, R>` is a reusable generic component. It owns an immutable `Map<S, SourceFactory<I, R>>` and, for a selected pipeline-owned source `S` plus opaque pipeline-owned input `I`, creates that provider's typed source flow. `SourceFactory<I, R>` builds a `SourceFlow<R>`, while `SourceFlow<R>` exposes only `runImport()`.
+`SourceFactoryDispatcher<S, I, R>` is a reusable generic component. It owns an immutable `Map<S, SourceFactory<I, R>>` and, for a selected pipeline-owned source `S` plus opaque pipeline-owned input `I`, creates that provider's typed source flow. `SourceFactory<I, R>` builds a `Source<R>`, while `Source<R>` exposes only `runImport()`.
 
-`ManagedInvestmentPipeline` owns `SourceFactoryDispatcher<ManagedInvestmentSource, ManagedInvestmentSourceInput, ManagedInvestmentSourceResult>`. `ForeignBankPipeline` owns `SourceFactoryDispatcher<ForeignBankSource, ForeignBankSourceInput, ForeignBankSourceResult>`. The dispatcher is generic over source identity, opaque source input, and source-result contract, so it reuses provider selection without hiding that a managed result and a foreign-bank result mean different things.
+`ManagedInvestmentPipeline` owns `SourceFactoryDispatcher<ManagedInvestmentSourceType, ManagedInvestmentSourceInput, ManagedInvestmentSourceResult>`. `ForeignBankPipeline` owns `SourceFactoryDispatcher<ForeignBankSourceType, ForeignBankSourceInput, ForeignBankSourceResult>`. The dispatcher is generic over source identity, opaque source input, and source-result contract, so it reuses provider selection without hiding that a managed result and a foreign-bank result mean different things.
 
 The dispatcher returns an absent selection for an unknown source. It does not create an `Issue`, because it cannot know the domain-owned issue code or decide whether the caller can continue. The outer pipeline turns that absent selection into its own recoverable issue, continues its remaining selections, and then calls its result assembler.
 
@@ -67,8 +67,8 @@ The top-level pipeline only selects a flow, collects its shared source results, 
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
-    Input(["ForeignBankPipelineInput.java<br/>Map ForeignBankSource to source inputs"])
-    Registration(["Map ForeignBankSource to SourceFactory<br/>application source registrations"])
+    Input(["ForeignBankPipelineInput.java<br/>Map ForeignBankSourceType to source inputs"])
+    Registration(["Map ForeignBankSourceType to SourceFactory<br/>application source registrations"])
     Result(["ForeignBankPipelineResult.java<br/>foreign-saving sources and issues"])
 
     subgraph Pipeline["ForeignBankPipeline.java<br/>selects sources and assembles one result"]
@@ -101,8 +101,8 @@ The same dispatcher pattern applies to managed investment. Its source flow is sh
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
-    Input(["ManagedInvestmentPipelineInput.java<br/>Map ManagedInvestmentSource to source inputs"])
-    Registration(["Map ManagedInvestmentSource to SourceFactory<br/>application source registrations"])
+    Input(["ManagedInvestmentPipelineInput.java<br/>Map ManagedInvestmentSourceType to source inputs"])
+    Registration(["Map ManagedInvestmentSourceType to SourceFactory<br/>application source registrations"])
     Result(["ManagedInvestmentPipelineResult.java<br/>reported amounts and issues"])
 
     subgraph Pipeline["ManagedInvestmentPipeline.java<br/>selects sources and assembles one result"]
@@ -154,7 +154,7 @@ The implemented initial source-factory shape is below. IBKR is the only register
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
     Input(["SelfDirectedInvestmentPipelineInput.java<br/>tax year, opening CG state, broker source inputs"])
-    Registration(["Map SelfDirectedInvestmentSource to SourceFactory<br/>broker source registrations"])
+    Registration(["Map SelfDirectedInvestmentSourceType to SourceFactory<br/>broker source registrations"])
     Result(["SelfDirectedInvestmentPipelineResult.java<br/>dividend sources, future CG sources, issues"])
 
     subgraph Pipeline["SelfDirectedInvestmentPipeline.java<br/>prepares investment income from one shared assembly"]

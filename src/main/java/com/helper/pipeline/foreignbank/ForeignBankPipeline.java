@@ -5,7 +5,7 @@ import com.helper.pipeline.TaxPipeline;
 import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceFactory;
 import com.helper.pipeline.source.SourceFactory;
 import com.helper.pipeline.source.SourceFactoryDispatcher;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import com.helper.support.registry.Registry;
 import java.io.IOException;
 import com.helper.issue.Issue;
@@ -19,16 +19,16 @@ import java.util.Optional;
 /** Coordinates selected foreign-bank source importers and the result assembler. */
 public final class ForeignBankPipeline implements TaxPipeline {
     private static final String ISSUE_SOURCE = "foreign-bank-pipeline";
-    private static final Map<ForeignBankSource, SourceFactory<
+    private static final Map<ForeignBankSourceType, SourceFactory<
             ForeignBankSourceInput,
             ForeignBankSourceResult>> SOURCE_FACTORIES_BY_SOURCE = Map.of(
-                    ForeignBankSource.CITI,
+                    ForeignBankSourceType.CITI,
                     new CitiForeignBankSourceFactory());
 
     private final Registry registry;
     private final ForeignBankPipelineInput input;
     private final SourceFactoryDispatcher<
-            ForeignBankSource,
+            ForeignBankSourceType,
             ForeignBankSourceInput,
             ForeignBankSourceResult> sourceFactoryDispatcher;
     private final ForeignBankResultAssembler resultAssembler;
@@ -45,7 +45,7 @@ public final class ForeignBankPipeline implements TaxPipeline {
     ForeignBankPipeline(
             Registry registry,
             ForeignBankPipelineInput input,
-            Map<ForeignBankSource, SourceFactory<
+            Map<ForeignBankSourceType, SourceFactory<
                     ForeignBankSourceInput,
                     ForeignBankSourceResult>> sourceFactories,
             ForeignBankResultAssembler resultAssembler
@@ -64,15 +64,15 @@ public final class ForeignBankPipeline implements TaxPipeline {
         Objects.requireNonNull(request, "request");
         List<ForeignBankSourceResult> sourceResults = new ArrayList<>();
         List<Issue> issues = new ArrayList<>();
-        for (Map.Entry<ForeignBankSource, ForeignBankSourceInput> entry
+        for (Map.Entry<ForeignBankSourceType, ForeignBankSourceInput> entry
                 : input.getSourceInputs().entrySet()) {
-            Optional<SourceFlow<ForeignBankSourceResult>> sourceFlow =
-                    sourceFactoryDispatcher.createSourceFlow(entry.getKey(), entry.getValue());
-            if (sourceFlow.isEmpty()) {
+            Optional<Source<ForeignBankSourceResult>> source =
+                    sourceFactoryDispatcher.createSource(entry.getKey(), entry.getValue());
+            if (source.isEmpty()) {
                 issues.add(unregisteredSourceIssue(entry.getKey()));
                 continue;
             }
-            sourceResults.addAll(sourceFlow.get().runImport());
+            sourceResults.addAll(source.get().runImport());
         }
         ForeignBankPipelineResult assembledResult = resultAssembler.assemble(
                 request.taxYear(), sourceResults, registry);
@@ -80,7 +80,7 @@ public final class ForeignBankPipeline implements TaxPipeline {
         return new ForeignBankPipelineResult(assembledResult.foreignSavingSources(), issues);
     }
 
-    private static Issue unregisteredSourceIssue(ForeignBankSource source) {
+    private static Issue unregisteredSourceIssue(ForeignBankSourceType source) {
         return new Issue(
                 ForeignBankIssueCode.SOURCE_NOT_REGISTERED,
                 IssueSeverity.ERROR,

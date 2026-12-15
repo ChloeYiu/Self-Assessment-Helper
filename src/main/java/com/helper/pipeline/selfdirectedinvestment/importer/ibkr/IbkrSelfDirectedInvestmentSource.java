@@ -4,13 +4,13 @@ import com.helper.pipeline.selfdirectedinvestment.importer.ibkr.IbkrImporter;
 
 
 import com.helper.pipeline.selfdirectedinvestment.importer.SelfDirectedInvestmentSourceResult;
-import com.helper.pipeline.source.SourceFlow;
+import com.helper.pipeline.source.Source;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 
 /** Imports one selected IBKR broker source into raw self-directed investment facts. */
-public final class IbkrSelfDirectedInvestmentSource implements SourceFlow<SelfDirectedInvestmentSourceResult> {
+public final class IbkrSelfDirectedInvestmentSource implements Source<SelfDirectedInvestmentSourceResult> {
     private final IbkrImportInput sourceInput;
     private final IbkrImporter importer;
 

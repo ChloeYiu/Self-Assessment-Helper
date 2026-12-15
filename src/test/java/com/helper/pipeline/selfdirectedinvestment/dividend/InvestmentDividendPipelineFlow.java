@@ -7,7 +7,7 @@ import com.helper.income.implementation.dividend.Dividend;
 import com.helper.income.implementation.dividend.model.DividendResult;
 import com.helper.issue.Issue;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSource;
+import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentSourceType;
 import com.helper.pipeline.selfdirectedinvestment.assembly.InvestmentAssemblyPipeline;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidationResult;
 import com.helper.pipeline.selfdirectedinvestment.consolidation.SourceConsolidator;
@@ -44,7 +44,7 @@ public class InvestmentDividendPipelineFlow {
                 taxYear, new SelfDirectedInvestmentPipelineInput(
                         List.of(),
                         Map.of(
-                                SelfDirectedInvestmentSource.IBKR,
+                                SelfDirectedInvestmentSourceType.IBKR,
                                 new IbkrImportInput(
                                         IBKR_CONFIG_PATH,
                                         taxYear.getStartDate().minusMonths(6),
@@ -88,7 +88,7 @@ public class InvestmentDividendPipelineFlow {
                 SecurityConfigs.load(SECURITY_CONFIG_PATH),
                 Set.of(DividendCalculationMethodType.NON_UK_ACCUMULATING_FUND),
                 Map.of(
-                        SelfDirectedInvestmentSource.IBKR,
+                        SelfDirectedInvestmentSourceType.IBKR,
                         new IbkrSelfDirectedInvestmentSourceFactory()),
                 new SecuritySupportResolver(),
                 new SourceConsolidator());

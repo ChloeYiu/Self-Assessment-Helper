@@ -14,13 +14,13 @@ public class SelfDirectedInvestmentPipelineInputTest {
     public void constructor_copiesSelectedSourceInputs() {
         IbkrImportInput ibkrInput = new IbkrImportInput(
                 null, LocalDate.of(2025, 4, 6), LocalDate.of(2026, 4, 5));
-        Map<SelfDirectedInvestmentSource, SelfDirectedInvestmentSourceInput> sourceInputs =
+        Map<SelfDirectedInvestmentSourceType, SelfDirectedInvestmentSourceInput> sourceInputs =
                 new LinkedHashMap<>();
-        sourceInputs.put(SelfDirectedInvestmentSource.IBKR, ibkrInput);
+        sourceInputs.put(SelfDirectedInvestmentSourceType.IBKR, ibkrInput);
 
         SelfDirectedInvestmentPipelineInput input = new SelfDirectedInvestmentPipelineInput(List.of(), sourceInputs);
         sourceInputs.clear();
 
-        assertEquals(Map.of(SelfDirectedInvestmentSource.IBKR, ibkrInput), input.getSourceInputs());
+        assertEquals(Map.of(SelfDirectedInvestmentSourceType.IBKR, ibkrInput), input.getSourceInputs());
     }
 }
