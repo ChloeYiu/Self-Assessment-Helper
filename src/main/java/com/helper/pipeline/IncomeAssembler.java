@@ -3,6 +3,7 @@ package com.helper.pipeline;
 import com.helper.calculations.TaxCalculationResult;
 import com.helper.config.TaxYear;
 import com.helper.income.IncomeResult;
+import com.helper.income.Income;
 import com.helper.income.IncomeType;
 import com.helper.income.implementation.ForeignDividendIncome;
 import com.helper.income.implementation.ForeignSavingsIncome;
@@ -37,6 +38,7 @@ public final class IncomeAssembler {
     private final UkSavingsIncome ukSavingIncome;
     private final ForeignSavingsIncome foreignSavingIncome;
     private final CapitalGainIncome capitalGainIncome;
+    private final Map<IncomeType, Income> incomesByType;
     private final List<Issue> issues = new ArrayList<>();
 
     /** Creates an assembler and its tax-year-specific income aggregates. */
@@ -47,6 +49,9 @@ public final class IncomeAssembler {
         this.ukSavingIncome = new UkSavingsIncome(taxYear);
         this.foreignSavingIncome = new ForeignSavingsIncome(taxYear);
         this.capitalGainIncome = new CapitalGainIncome(taxYear);
+        this.incomesByType = new EnumMap<>(IncomeType.class);
+        List.of(ukDividendIncome, foreignDividendIncome, ukSavingIncome, foreignSavingIncome, capitalGainIncome)
+                .forEach(income -> incomesByType.put(income.getIncomeType(), income));
     }
 
     /** Adds one registered pipeline result to its matching income aggregates. */
@@ -64,11 +69,7 @@ public final class IncomeAssembler {
     /** Returns the one completed tax-calculation result assembled so far. */
     public TaxCalculationResult build() {
         Map<IncomeType, IncomeResult> incomeResults = new EnumMap<>(IncomeType.class);
-        incomeResults.put(IncomeType.UK_DIVIDENDS, ukDividendIncome.calculateResult());
-        incomeResults.put(IncomeType.FOREIGN_DIVIDENDS, foreignDividendIncome.calculateResult());
-        incomeResults.put(IncomeType.UK_SAVINGS, ukSavingIncome.calculateResult());
-        incomeResults.put(IncomeType.FOREIGN_SAVINGS, foreignSavingIncome.calculateResult());
-        incomeResults.put(IncomeType.CAPITAL_GAIN, capitalGainIncome.calculateResult());
+        incomesByType.forEach((incomeType, income) -> incomeResults.put(incomeType, income.calculateResult()));
         return new TaxCalculationResult(ukDividendIncome.getTaxYear(), incomeResults, issues);
     }
 
@@ -80,22 +81,13 @@ public final class IncomeAssembler {
 
     private static void addManagedInvestmentResult(IncomeAssembler assembler, TaxPipelineResult result) {
         ManagedInvestmentPipelineResult managedResult = (ManagedInvestmentPipelineResult) result;
-        managedResult.reportedAmounts().forEach(assembler::addManagedReportedAmount);
+        managedResult.reportedAmounts().forEach((incomeType, amountGbp) ->
+                assembler.incomesByType.get(incomeType).addReportedAmount(amountGbp));
     }
 
     private static void addForeignBankResult(IncomeAssembler assembler, TaxPipelineResult result) {
         ForeignBankPipelineResult foreignBankResult = (ForeignBankPipelineResult) result;
         foreignBankResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
-    }
-
-    private void addManagedReportedAmount(IncomeType incomeType, java.math.BigDecimal amountGbp) {
-        switch (incomeType) {
-            case UK_DIVIDENDS -> ukDividendIncome.addReportedAmount(amountGbp);
-            case FOREIGN_DIVIDENDS -> foreignDividendIncome.addReportedAmount(amountGbp);
-            case UK_SAVINGS -> ukSavingIncome.addReportedAmount(amountGbp);
-            case FOREIGN_SAVINGS -> foreignSavingIncome.addReportedAmount(amountGbp);
-            case CAPITAL_GAIN -> capitalGainIncome.addReportedAmount(amountGbp);
-        }
     }
 
     @FunctionalInterface
