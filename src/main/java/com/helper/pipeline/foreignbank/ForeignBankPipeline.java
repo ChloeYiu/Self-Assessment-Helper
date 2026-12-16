@@ -3,6 +3,7 @@ package com.helper.pipeline.foreignbank;
 import com.helper.calculations.TaxCalculationRequest;
 import com.helper.pipeline.TaxPipeline;
 import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceFactory;
+import com.helper.pipeline.foreignbank.hsbchk.HsbcHkForeignBankSourceFactory;
 import com.helper.pipeline.source.SourceFactory;
 import com.helper.pipeline.source.SourceFactoryDispatcher;
 import com.helper.pipeline.source.Source;
@@ -23,7 +24,9 @@ public final class ForeignBankPipeline implements TaxPipeline {
             ForeignBankSourceInput,
             ForeignBankSourceResult>> SOURCE_FACTORIES_BY_SOURCE = Map.of(
                     ForeignBankSourceType.CITI,
-                    new CitiForeignBankSourceFactory());
+                    new CitiForeignBankSourceFactory(),
+                    ForeignBankSourceType.HSBC_HK,
+                    new HsbcHkForeignBankSourceFactory());
 
     private final Registry registry;
     private final ForeignBankPipelineInput input;
@@ -57,7 +60,7 @@ public final class ForeignBankPipeline implements TaxPipeline {
         this.resultAssembler = Objects.requireNonNull(resultAssembler, "resultAssembler");
     }
 
-    /** Runs the configured Citi import and foreign-bank result-assembly steps. */
+    /** Runs selected foreign-bank imports and assembles their shared result. */
     @Override
     public ForeignBankPipelineResult run(TaxCalculationRequest request)
             throws IOException, InterruptedException {

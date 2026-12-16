@@ -6,6 +6,7 @@ import com.helper.pipeline.TaxPipelineType;
 import com.helper.pipeline.foreignbank.ForeignBankSourceType;
 import com.helper.pipeline.foreignbank.ForeignBankPipelineInput;
 import com.helper.pipeline.foreignbank.citi.CitiForeignBankSourceInput;
+import com.helper.pipeline.foreignbank.hsbchk.HsbcHkForeignBankSourceInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentSourceType;
 import com.helper.pipeline.managedinvestment.jpmpi.JpmpiSourceInput;
@@ -28,6 +29,7 @@ public record TaxCalculationRequest(
 ) {
     private static final Path DEFAULT_JPMPI_TAX_PACK_PATH = Path.of("files/jpmci/tax-pack.pdf");
     private static final Path DEFAULT_CITI_STATEMENT_DIRECTORY = Path.of("files/citi");
+    private static final Path DEFAULT_HSBC_HK_STATEMENT_DIRECTORY = Path.of("files/hsbchk");
 
     public TaxCalculationRequest {
         taxYear = Objects.requireNonNull(taxYear, "taxYear");
@@ -37,7 +39,7 @@ public record TaxCalculationRequest(
         }
     }
 
-    /** Creates the local starter request from the default IBKR, JPMPI, and Citi files. */
+    /** Creates the local starter request from the default IBKR, JPMPI, Citi, and HSBC HK files. */
     public static TaxCalculationRequest defaultFor(TaxYear taxYear) throws IOException {
         Objects.requireNonNull(taxYear, "taxYear");
         return new TaxCalculationRequest(
@@ -59,11 +61,14 @@ public record TaxCalculationRequest(
                         TaxPipelineType.FOREIGN_BANK,
                         new ForeignBankPipelineInput(Map.of(
                                 ForeignBankSourceType.CITI,
-                                new CitiForeignBankSourceInput(defaultCitiStatements())))));
+                                new CitiForeignBankSourceInput(defaultStatements(DEFAULT_CITI_STATEMENT_DIRECTORY)),
+                                ForeignBankSourceType.HSBC_HK,
+                                new HsbcHkForeignBankSourceInput(
+                                        defaultStatements(DEFAULT_HSBC_HK_STATEMENT_DIRECTORY))))));
     }
 
-    private static List<Pdf> defaultCitiStatements() throws IOException {
-        try (var paths = Files.list(DEFAULT_CITI_STATEMENT_DIRECTORY)) {
+    private static List<Pdf> defaultStatements(Path directory) throws IOException {
+        try (var paths = Files.list(directory)) {
             List<Path> statementPaths = paths
                     .filter(path -> path.getFileName().toString().endsWith(".pdf"))
                     .sorted()

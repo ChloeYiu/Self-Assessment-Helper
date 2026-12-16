@@ -10,9 +10,9 @@ import com.helper.util.pdf.layout.PdfTableDefinition;
 import com.helper.util.pdf.layout.PdfTableExtractionResult;
 import com.helper.util.pdf.layout.PdfTableExtractor;
 import com.helper.util.pdf.layout.PdfTextBox;
+import com.helper.util.pdf.layout.PdfVisualRow;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,7 +43,7 @@ public final class CitiStatementMapper {
     }
 
     private CitiStatementMappingResult mapLayout(Pdf source, PdfLayoutDocument layout) {
-        List<VisualRow> rows = visualRows(layout);
+        List<PdfVisualRow> rows = PdfVisualRow.group(layout, ROW_TOLERANCE);
         List<CitiTransactionTable> tables = new ArrayList<>();
         List<Issue> issues = new ArrayList<>();
         AccountSection section = AccountSection.none();
@@ -76,14 +76,14 @@ public final class CitiStatementMapper {
         return new CitiStatementMappingResult(tables, issues);
     }
 
-    private static Optional<TableBounds> findTableBounds(List<VisualRow> rows, int start, AccountSection section) {
+    private static Optional<TableBounds> findTableBounds(List<PdfVisualRow> rows, int start, AccountSection section) {
         if (section.tableType() == null) {
             return Optional.empty();
         }
 
-        List<VisualRow> selected = new ArrayList<>();
+        List<PdfVisualRow> selected = new ArrayList<>();
         for (int index = start; index < rows.size(); index++) {
-            VisualRow row = rows.get(index);
+            PdfVisualRow row = rows.get(index);
 
             // Starts a transaction when its required columns match the table's fixed anchors.
             if (isPrimaryRow(row, section.tableType())) {
@@ -111,19 +111,6 @@ public final class CitiStatementMapper {
         return Optional.of(new TableBounds(selected, rows.size() - 1));
     }
 
-    private static List<VisualRow> visualRows(PdfLayoutDocument layout) {
-        List<VisualRow> rows = new ArrayList<>();
-        for (PdfTextBox box : layout.textBoxes().stream().sorted(Comparator.comparing(PdfTextBox::pageNumber)
-                .thenComparing(PdfTextBox::top).thenComparing(PdfTextBox::left)).toList()) {
-            if (rows.isEmpty() || !rows.get(rows.size() - 1).sameLine(box)) {
-                rows.add(new VisualRow(box));
-            } else {
-                rows.get(rows.size() - 1).add(box);
-            }
-        }
-        return rows;
-    }
-
     private static Optional<AccountSection> accountSection(String text) {
         Matcher interest = INTEREST_BOOSTER_ACCOUNT.matcher(text);
         if (interest.matches()) {
@@ -144,7 +131,7 @@ public final class CitiStatementMapper {
         return text.startsWith("Citi ") || text.startsWith("Time Deposit ");
     }
 
-    private static Issue unrecognisedTableIssue(Pdf source, VisualRow row, AccountSection section) {
+    private static Issue unrecognisedTableIssue(Pdf source, PdfVisualRow row, AccountSection section) {
         return new Issue(CitiIssueCode.TRANSACTION_TABLE_UNRECOGNIZED, IssueSeverity.ERROR, ISSUE_SOURCE,
                 Map.of("fileName", source.getFileName(), "accountReference", section.accountReference(), "page", String.valueOf(row.pageNumber())));
     }
@@ -164,12 +151,16 @@ public final class CitiStatementMapper {
         }
     }
 
-    private static boolean isPrimaryRow(VisualRow row, CitiTableLayouts.Type tableType) {
+    private static boolean hasDateAt(PdfVisualRow row, float x) {
+        return row.textAt(x, ANCHOR_TOLERANCE).filter(value -> DATE.matcher(value).matches()).isPresent();
+    }
+
+    private static boolean isPrimaryRow(PdfVisualRow row, CitiTableLayouts.Type tableType) {
         return switch (tableType) {
-            case INTEREST_BOOSTER -> row.hasDateAt(45) && row.hasDateAt(96);
-            case TIME_DEPOSIT -> row.textAt(45).filter(CitiStatementMapper::isSupportedCurrency)
+            case INTEREST_BOOSTER -> hasDateAt(row, 45) && hasDateAt(row, 96);
+            case TIME_DEPOSIT -> row.textAt(45, ANCHOR_TOLERANCE).filter(CitiStatementMapper::isSupportedCurrency)
                     .isPresent()
-                    && row.hasDateAt(145);
+                    && hasDateAt(row, 145);
         };
     }
 
@@ -182,73 +173,18 @@ public final class CitiStatementMapper {
         }
     }
 
-    private static boolean isContinuationRow(VisualRow row, CitiTableLayouts.Type tableType) {
+    private static boolean isContinuationRow(PdfVisualRow row, CitiTableLayouts.Type tableType) {
         return tableType == CitiTableLayouts.Type.INTEREST_BOOSTER
-                && !row.hasBoxAt(45)
-                && !row.hasBoxAt(96)
-                && row.hasBoxAt(145);
+                && !row.hasBoxAt(45, ANCHOR_TOLERANCE)
+                && !row.hasBoxAt(96, ANCHOR_TOLERANCE)
+                && row.hasBoxAt(145, ANCHOR_TOLERANCE);
     }
 
-    private static final class VisualRow {
-        private final List<PdfTextBox> boxes = new ArrayList<>();
-        private VisualRow(PdfTextBox box) {
-            boxes.add(box);
-        }
-
-        private void add(PdfTextBox box) {
-            boxes.add(box);
-        }
-
-        private boolean sameLine(PdfTextBox box) {
-            PdfTextBox first = boxes.get(0);
-            return first.pageNumber() == box.pageNumber()
-                    && Math.abs(first.top() - box.top()) <= ROW_TOLERANCE;
-        }
-
-        private int pageNumber() {
-            return boxes.get(0).pageNumber();
-        }
-
-        private String text() {
-            return boxes.stream()
-                    .sorted(Comparator.comparing(PdfTextBox::left))
-                    .map(PdfTextBox::text)
-                    .collect(java.util.stream.Collectors.joining(" "));
-        }
-
-        private boolean hasBoxAt(float x) {
-            return boxes.stream().anyMatch(box -> Math.abs(box.left() - x) <= ANCHOR_TOLERANCE);
-        }
-
-        private Optional<String> textAt(float x) {
-            return boxes.stream()
-                    .filter(box -> Math.abs(box.left() - x) <= ANCHOR_TOLERANCE)
-                    .map(PdfTextBox::text)
-                    .findFirst();
-        }
-
-        private boolean hasDateAt(float x) {
-            return textAt(x).filter(value -> DATE.matcher(value).matches()).isPresent();
-        }
-
-        private float top() {
-            return boxes.stream().map(PdfTextBox::top).min(Float::compare).orElseThrow();
-        }
-
-        private float bottom() {
-            return boxes.stream().map(PdfTextBox::bottom).max(Float::compare).orElseThrow();
-        }
-
-        private List<PdfTextBox> boxes() {
-            return List.copyOf(boxes);
-        }
-    }
-
-    private record TableBounds(List<VisualRow> rows, int lastIndex) {
+    private record TableBounds(List<PdfVisualRow> rows, int lastIndex) {
         private PdfLayoutDocument tableLayout(String sourceName, CitiTableLayouts.Type tableType) {
             List<PdfTextBox> boxes = new ArrayList<>();
-            VisualRow primaryRow = null;
-            for (VisualRow row : rows) {
+            PdfVisualRow primaryRow = null;
+            for (PdfVisualRow row : rows) {
                 if (isPrimaryRow(row, tableType)) {
                     primaryRow = row;
                     boxes.addAll(row.boxes());
@@ -264,14 +200,14 @@ public final class CitiStatementMapper {
         }
 
         private PdfTableDefinition.Region region() {
-            Map<Integer, List<VisualRow>> pages = rows.stream()
-                    .collect(java.util.stream.Collectors.groupingBy(VisualRow::pageNumber));
+            Map<Integer, List<PdfVisualRow>> pages = rows.stream()
+                    .collect(java.util.stream.Collectors.groupingBy(PdfVisualRow::pageNumber));
             return new PdfTableDefinition.Region(pages.entrySet().stream()
                     .map(entry -> new PdfTableDefinition.Region.PageBounds(
                             entry.getKey(),
-                            entry.getValue().stream().map(VisualRow::top)
+                            entry.getValue().stream().map(PdfVisualRow::top)
                                     .min(Float::compare).orElseThrow(),
-                            entry.getValue().stream().map(VisualRow::bottom)
+                            entry.getValue().stream().map(PdfVisualRow::bottom)
                                     .max(Float::compare).orElseThrow()))
                     .toList());
         }
