@@ -25,6 +25,7 @@ public class RentARoomIncome implements Income {
     public Map<ExpenseType, BigDecimal> expenses; // Type-safe categorized expenses
     public BigDecimal householdAllocationPercentage; // E.g., 0.5 = 50% if sharing with one other person
     public TaxYear taxYear;
+    private BigDecimal reportedRentIncome;
     // TODO: Load this from tax-year allowance configuration instead of hardcoding it.
     private final BigDecimal standardAllowance = BigDecimal.valueOf(7500);
 
@@ -39,6 +40,7 @@ public class RentARoomIncome implements Income {
             "householdAllocationPercentage"
         );
         this.taxYear = Objects.requireNonNull(taxYear, "taxYear");
+        this.reportedRentIncome = BigDecimal.ZERO;
     }
     
     /**
@@ -61,12 +63,19 @@ public class RentARoomIncome implements Income {
         BigDecimal allowanceMethod = getAdjustedIncomeWithAllowance();
         BigDecimal expensesMethod = getAdjustedIncomeWithActualExpenses();
 
-        return new IncomeResult(getIncomeType(), grossRent, allowanceMethod.min(expensesMethod), List.of());
+        return new IncomeResult(getIncomeType(), grossRent,
+                allowanceMethod.min(expensesMethod).add(reportedRentIncome), List.of());
     }
     
     @Override
     public TaxYear getTaxYear() {
         return taxYear;
+    }
+
+    /** Adds an already-final GBP amount reported by a provider. */
+    @Override
+    public void addReportedAmount(BigDecimal amountGbp) {
+        reportedRentIncome = reportedRentIncome.add(Objects.requireNonNull(amountGbp, "amountGbp"));
     }
 
     public RentARoomCalculationMethod getPreferredCalculationMethod() {
