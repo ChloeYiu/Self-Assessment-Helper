@@ -1,0 +1,11 @@
+# Tasks
+
+- [ ] 1.1 Add UK savings pipeline input/result and register `UK_SAVINGS` in the pipeline catalog.
+- [ ] 1.2 Add Cahoot PDF mapping and importer for annual account-level gross-interest figures, including explicit zero.
+- [ ] 1.3 Add UK savings result assembly with tax-year and unreadable-field validation.
+- [ ] 1.4 Route the UK savings pipeline result through `IncomeAssembler` into `UkSavingsIncome`.
+- [ ] 1.5 Run a manual flow against the supplied 2025/26 zero-interest PDF and a reviewed positive-interest fixture when available. Do not generate tests without an explicit request.
+
+Planning evidence: supplied Cahoot PDF states 6 April 2025 to 5 April 2026 and has two £0.00 gross-interest cells. No source implementation has begun.
+
+Implementation progress: `UkSavingsPipelineInput`, `UkSavingsPipelineResult`, `UkSavingsAccountInterest`, source-type/input shells, and catalog registration compile. `UkSavingsPipeline.run` deliberately remains unimplemented under the repository's new-class scaffolding rule, so 1.1 is still open. No PDF mapping or calculation logic has been added.
