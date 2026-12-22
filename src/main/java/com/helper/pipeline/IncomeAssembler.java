@@ -14,6 +14,7 @@ import com.helper.issue.Issue;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineResult;
 import com.helper.pipeline.foreignbank.ForeignBankPipelineResult;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineResult;
+import com.helper.pipeline.uksavings.UkSavingsPipelineResult;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -31,7 +32,8 @@ public final class IncomeAssembler {
     private static final Map<Class<? extends TaxPipelineResult>, ResultHandler> RESULT_HANDLERS = Map.of(
             SelfDirectedInvestmentPipelineResult.class, IncomeAssembler::addSelfDirectedInvestmentResult,
             ManagedInvestmentPipelineResult.class, IncomeAssembler::addManagedInvestmentResult,
-            ForeignBankPipelineResult.class, IncomeAssembler::addForeignBankResult);
+            ForeignBankPipelineResult.class, IncomeAssembler::addForeignBankResult,
+            UkSavingsPipelineResult.class, IncomeAssembler::addUkSavingsResult);
 
     private final UkDividendIncome ukDividendIncome;
     private final ForeignDividendIncome foreignDividendIncome;
@@ -88,6 +90,10 @@ public final class IncomeAssembler {
     private static void addForeignBankResult(IncomeAssembler assembler, TaxPipelineResult result) {
         ForeignBankPipelineResult foreignBankResult = (ForeignBankPipelineResult) result;
         foreignBankResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
+    }
+
+    private static void addUkSavingsResult(IncomeAssembler assembler, TaxPipelineResult result) {
+        throw new UnsupportedOperationException();
     }
 
     @FunctionalInterface

@@ -26,20 +26,25 @@ flowchart TD
     Input(["UkSavingsPipelineInput.java (proposed) — selected Cahoot PDF"])
     subgraph Pipeline["UkSavingsPipeline.java (proposed) — coordinates UK savings sources"]
         direction TB
-        subgraph Importer["CahootSummaryImporter.java — imports one summary"]
+        Factory["CahootUkSavingsSourceFactory.java — creates selected source"]
+        subgraph Source["CahootUkSavingsSource.java — runs one source"]
             direction TB
-            PdfProvider["CahootPdfProvider.java — extracts ordered PDF text"]
-            Text(["PdfTextDocument.java — ordered text lines"])
-            Mapper["CahootSummaryMapper.java — reads annual account rows"]
-            PdfProvider --> Text --> Mapper
+            subgraph Importer["CahootSummaryImporter.java — imports one summary"]
+                direction TB
+                PdfProvider["CahootPdfProvider.java — extracts ordered PDF text"]
+                Text(["PdfTextDocument.java — ordered text lines"])
+                Mapper["CahootSummaryMapper.java — reads annual account rows"]
+                PdfProvider --> Text --> Mapper
+            end
         end
-        Facts(["CahootSourceResult.java (proposed) — tax year, account interest, issues"])
+        Facts(["CahootSourceResult.java — tax year, account interest, issues"])
         Assembler["UkSavingsResultAssembler.java (proposed) — validates and sums"]
+        Factory --> PdfProvider
         Mapper --> Facts --> Assembler
     end
     Result(["UkSavingsPipelineResult.java (proposed) — GBP total, account evidence, issues"])
     Income["IncomeAssembler.java — adds reported amount to UK savings"]
-    Input --> PdfProvider
+    Input --> Factory
     Assembler --> Result --> Income
 ```
 

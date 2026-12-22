@@ -11,3 +11,7 @@ Planning evidence: supplied Cahoot PDF states 6 April 2025 to 5 April 2026 and h
 Implementation progress: `UkSavingsPipelineInput`, `UkSavingsPipelineResult`, `UkSavingsAccountInterest`, source-type/input shells, and catalog registration compile. `UkSavingsPipeline.run` deliberately remains unimplemented under the repository's new-class scaffolding rule, so 1.1 is still open. No PDF mapping or calculation logic has been added.
 
 Next-stage scaffolding: Cahoot PDF provider, text mapper, provider input/result, source-result contract, and importer signatures are present. The mapper follows JPMPI's `PdfTextDocument` to source-result shape; account rows remain a list in the source result. Their method bodies have no parsing or mapping logic, so 1.2 remains open.
+
+Assembler scaffolding: `UkSavingsResultAssembler` now declares the tax-year and source-result inputs and the final result type. Its method body is unimplemented, so 1.3 remains open.
+
+Remaining shells: `CahootUkSavingsSource` and `CahootUkSavingsSourceFactory` now declare source-flow creation and import. `IncomeAssembler` recognizes `UkSavingsPipelineResult` and has an unimplemented handler. The new source flow, factory, UK savings pipeline, and income handler still require logic, so 1.1, 1.2, and 1.4 remain open.
