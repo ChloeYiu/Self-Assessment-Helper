@@ -14,7 +14,7 @@
 
 ### D001 — Use annual reported amounts
 
-The Cahoot reader extracts each account's gross-interest cell, the summary's tax-year dates, and a stable account reference. The UK savings result assembler sums the GBP amounts once per selected summary and keeps the account-level records available for reporting. It does not create `LocalSaving` monthly entries because the PDF does not state payment dates.
+The Cahoot reader extracts each account's gross-interest cell, the summary's tax-year dates, and a stable account reference. The UK savings result assembler sums the GBP amounts once per selected summary and keeps the account-level records available for reporting. The account rows form a list in `CahootSourceResult`; no separate tabular-table model is needed for this annual summary. It does not create `LocalSaving` monthly entries because the PDF does not state payment dates.
 
 ### D002 — Keep source selection in the UK savings pipeline
 
@@ -26,15 +26,20 @@ flowchart TD
     Input(["UkSavingsPipelineInput.java (proposed) — selected Cahoot PDF"])
     subgraph Pipeline["UkSavingsPipeline.java (proposed) — coordinates UK savings sources"]
         direction TB
-        Mapper["CahootSummaryMapper.java (proposed) — reads annual account rows"]
+        subgraph Importer["CahootSummaryImporter.java — imports one summary"]
+            direction TB
+            PdfProvider["CahootPdfProvider.java — extracts ordered PDF text"]
+            Text(["PdfTextDocument.java — ordered text lines"])
+            Mapper["CahootSummaryMapper.java — reads annual account rows"]
+            PdfProvider --> Text --> Mapper
+        end
         Facts(["CahootSourceResult.java (proposed) — tax year, account interest, issues"])
-        Importer["CahootSummaryImporter.java (proposed) — packages source result"]
         Assembler["UkSavingsResultAssembler.java (proposed) — validates and sums"]
-        Mapper --> Importer --> Facts --> Assembler
+        Mapper --> Facts --> Assembler
     end
     Result(["UkSavingsPipelineResult.java (proposed) — GBP total, account evidence, issues"])
     Income["IncomeAssembler.java — adds reported amount to UK savings"]
-    Input --> Mapper
+    Input --> PdfProvider
     Assembler --> Result --> Income
 ```
 

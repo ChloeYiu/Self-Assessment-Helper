@@ -9,3 +9,5 @@
 Planning evidence: supplied Cahoot PDF states 6 April 2025 to 5 April 2026 and has two £0.00 gross-interest cells. No source implementation has begun.
 
 Implementation progress: `UkSavingsPipelineInput`, `UkSavingsPipelineResult`, `UkSavingsAccountInterest`, source-type/input shells, and catalog registration compile. `UkSavingsPipeline.run` deliberately remains unimplemented under the repository's new-class scaffolding rule, so 1.1 is still open. No PDF mapping or calculation logic has been added.
+
+Next-stage scaffolding: Cahoot PDF provider, text mapper, provider input/result, source-result contract, and importer signatures are present. The mapper follows JPMPI's `PdfTextDocument` to source-result shape; account rows remain a list in the source result. Their method bodies have no parsing or mapping logic, so 1.2 remains open.
