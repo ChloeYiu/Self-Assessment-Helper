@@ -20,6 +20,8 @@ The Cahoot reader extracts each account's gross-interest cell, the summary's tax
 
 The top-level `UkSavingsPipeline` uses a Cahoot source factory and a `UkSavingsResultAssembler`, matching the existing provider-source pattern. `TaxPipelineCatalog` registers `UK_SAVINGS`; `IncomeAssembler` routes its result to `UkSavingsIncome.addReportedAmount`. A caller selects the Cahoot PDF through the calculation request. The local default request can select the supplied PDF when its stated tax year matches the requested year; other years require a matching summary.
 
+The UK savings pipeline uses the reported GBP interest directly. `TaxCalculator` still initializes its shared FX documents for every calculation run; changing that resource policy is outside this Cahoot source integration.
+
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}} }%%
 flowchart TD
@@ -52,6 +54,10 @@ flowchart TD
 
 Parse the printed `Gross interest (before tax)` cell, including `£0.00`. Missing, unreadable, or ambiguous cells produce an error and cannot silently contribute zero. Validate the heading and summary tax-year dates. Do not use the closing balance, interest rate, or `Income tax taken off` as gross interest.
 
+### D004 — Read the account-summary rows, not the explanatory page
+
+The supplied PDF has two pages. Page 1 contains the annual summary heading and one row per account; page 2 explains the columns and repeats their names without account amounts. The existing `PdfTextExtractor` emits each page-1 amount line first, followed by the account name and separate sort-code/account-number lines. The mapper pairs that amount line with the following account reference, stopping before the next amount line. It reads the first pound amount before the tax-deducted and balance columns as gross interest. It must not count page-2 explanatory text as another account row. If the extracted text cannot distinguish adjacent rows or columns, report an issue rather than guessing from the balance or rate. A later Cahoot format may need a layout-backed mapper while keeping the same source-result contract.
+
 ## Inputs, outputs, side effects, and errors
 
 | Item | Design |
@@ -60,7 +66,7 @@ Parse the printed `Gross interest (before tax)` cell, including `£0.00`. Missin
 | Output | Account-level GBP gross-interest evidence, summed UK savings amount, issues |
 | Side effects | Read the supplied PDF; no bank API or persistent write |
 | Validation | Recognized Cahoot annual-summary layout, complete account rows, matching tax year, parseable GBP amounts |
-| Errors | Unsupported layout, mismatch, or unreadable gross-interest cell blocks that summary's contribution and reports an error |
+| Errors | A missing or invalid tax-year heading rejects the PDF. A mismatched requested year or unreadable account row produces an `ERROR` issue and blocks that summary's contribution. |
 
 ## Open question
 

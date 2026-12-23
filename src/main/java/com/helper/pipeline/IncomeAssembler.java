@@ -93,7 +93,8 @@ public final class IncomeAssembler {
     }
 
     private static void addUkSavingsResult(IncomeAssembler assembler, TaxPipelineResult result) {
-        throw new UnsupportedOperationException();
+        UkSavingsPipelineResult savingsResult = (UkSavingsPipelineResult) result;
+        assembler.ukSavingIncome.addReportedAmount(savingsResult.grossInterestGbp());
     }
 
     @FunctionalInterface
