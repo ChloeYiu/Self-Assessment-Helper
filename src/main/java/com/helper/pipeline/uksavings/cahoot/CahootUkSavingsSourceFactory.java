@@ -1,5 +1,6 @@
 package com.helper.pipeline.uksavings.cahoot;
 
+import com.helper.ingestion.taxstatement.cahoot.CahootSummaryMapper;
 import com.helper.pipeline.source.Source;
 import com.helper.pipeline.source.SourceFactory;
 import com.helper.pipeline.uksavings.UkSavingsSourceInput;
@@ -13,6 +14,11 @@ public final class CahootUkSavingsSourceFactory
 
     @Override
     public Source<UkSavingsSourceResult> create(UkSavingsSourceInput input) {
-        throw new UnsupportedOperationException();
+        if (!(input instanceof CahootSourceInput cahootInput)) {
+            throw new IllegalArgumentException("Cahoot source requires CahootSourceInput");
+        }
+        return new CahootUkSavingsSource(
+                cahootInput,
+                new CahootSummaryImporter(new CahootSummaryMapper()));
     }
 }

@@ -31,15 +31,15 @@ flowchart TD
             direction TB
             subgraph Importer["CahootSummaryImporter.java — imports one summary"]
                 direction TB
-                PdfProvider["CahootPdfProvider.java — extracts ordered PDF text"]
+                PdfText["PdfTextExtractor.java — extracts ordered PDF text"]
                 Text(["PdfTextDocument.java — ordered text lines"])
                 Mapper["CahootSummaryMapper.java — reads annual account rows"]
-                PdfProvider --> Text --> Mapper
+                PdfText --> Text --> Mapper
             end
         end
         Facts(["CahootSourceResult.java — tax year, account interest, issues"])
         Assembler["UkSavingsResultAssembler.java (proposed) — validates and sums"]
-        Factory --> PdfProvider
+        Factory --> PdfText
         Mapper --> Facts --> Assembler
     end
     Result(["UkSavingsPipelineResult.java (proposed) — GBP total, account evidence, issues"])
