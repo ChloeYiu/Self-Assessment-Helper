@@ -18,7 +18,7 @@ The Cahoot reader extracts each account's gross-interest cell, the summary's tax
 
 ### D002 — Keep source selection in the UK savings pipeline
 
-The top-level `UkSavingsPipeline` uses a Cahoot source factory and a `UkSavingsResultAssembler`, matching the existing provider-source pattern. `TaxPipelineCatalog` registers `UK_SAVINGS`; `IncomeAssembler` routes its result to `UkSavingsIncome.addReportedAmount`. A caller selects the Cahoot PDF through the calculation request. The local default request can select the supplied PDF when its stated tax year matches the requested year; other years require a matching summary.
+The top-level `UkSavingsPipeline` uses a Cahoot source factory and a `UkSavingsResultAssembler`, matching the existing provider-source pattern. `TaxPipelineCatalog` registers `UK_SAVINGS`; `IncomeAssembler` routes its result to `UkSavingsIncome.addReportedAmount`. A caller selects the Cahoot PDF through the calculation request. The local `TaxCalculatorFlow` owns the sample paths and constructs that request; it selects the supplied Cahoot PDF only for 2025/26. Other callers provide a summary for the requested year.
 
 The UK savings pipeline uses the reported GBP interest directly. `TaxCalculator` still initializes its shared FX documents for every calculation run; changing that resource policy is outside this Cahoot source integration.
 

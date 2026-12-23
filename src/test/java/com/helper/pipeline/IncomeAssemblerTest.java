@@ -10,6 +10,8 @@ import com.helper.issue.Issue;
 import com.helper.pipeline.selfdirectedinvestment.dividend.DividendIssueCode;
 import com.helper.issue.IssueSeverity;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineResult;
+import com.helper.pipeline.uksavings.UkSavingsAccountInterest;
+import com.helper.pipeline.uksavings.UkSavingsPipelineResult;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +43,19 @@ public class IncomeAssemblerTest {
     @Test(expected = IllegalArgumentException.class)
     public void add_unregisteredResultTypeRejectsIt() {
         new IncomeAssembler(TaxYear.of(2025)).add(() -> List.of());
+    }
+
+    @Test
+    public void add_ukSavingsResultAddsReportedGbpAmount() {
+        IncomeAssembler assembler = new IncomeAssembler(TaxYear.of(2025));
+
+        assembler.add(new UkSavingsPipelineResult(
+                new BigDecimal("12.34"),
+                List.of(new UkSavingsAccountInterest("123456-12345678", new BigDecimal("12.34"))),
+                List.of()));
+
+        assertEquals(new BigDecimal("12.34"), assembler.build()
+                .findIncomeResult(IncomeType.UK_SAVINGS).orElseThrow().getGrossIncome());
     }
 
     private record FixedDividend(TaxYear taxYear, BigDecimal amount) implements Dividend {
