@@ -6,6 +6,8 @@ import com.helper.pipeline.managedinvestment.ManagedInvestmentPipeline;
 import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineInput;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipeline;
 import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineInput;
+import com.helper.pipeline.uksavings.UkSavingsPipeline;
+import com.helper.pipeline.uksavings.UkSavingsPipelineInput;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -40,7 +42,11 @@ public final class TaxPipelineCatalog {
                 TaxPipelineType.FOREIGN_BANK,
                 new TaxPipelineDefinition<>(
                         ForeignBankPipelineInput.class,
-                        ForeignBankPipeline::new)));
+                        ForeignBankPipeline::new),
+                TaxPipelineType.UK_SAVINGS,
+                new TaxPipelineDefinition<>(
+                        UkSavingsPipelineInput.class,
+                        UkSavingsPipeline::new)));
     }
 
     /** Returns the definition for one selected top-level pipeline. */

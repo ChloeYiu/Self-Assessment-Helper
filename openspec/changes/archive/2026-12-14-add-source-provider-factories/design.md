@@ -58,7 +58,7 @@ Ingestion keeps source-material mechanics only: the IBKR Flex API, XML mapper, a
 
 A provider source flow is the compositional boundary:
 
-- JPMPI source flow owns `JpmpiPdfProvider`, `JpmpiMapper`, and `JpmpiImporter`.
+- JPMPI source flow owns `JpmpiImporter` and `JpmpiMapper`; the importer calls the shared `PdfTextExtractor`.
 - Citi source flow owns `CitiStatementMapper`, `CitiInterestExtractor`, and `CitiStatementImporter` through their existing call sequence.
 - A later HSBC source flow owns its own mapper, extractor, and importer.
 

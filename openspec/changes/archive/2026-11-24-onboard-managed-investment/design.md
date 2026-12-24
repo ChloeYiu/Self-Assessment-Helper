@@ -9,7 +9,7 @@ J.P. Morgan Personal Investing annual tax packs are the first managed-investment
 - Source-specific parsing stays separate from generic document mechanics and domain calculation.
 - Generic PDF/table utilities do not contain bank-specific tax meaning.
 - The two top-level domains are peer packages: `com.helper.pipeline.selfdirectedinvestment` contains IBKR-oriented source assembly and calculation preparation; `com.helper.pipeline.managedinvestment` contains managed-provider source handling.
-- J.P. Morgan Personal Investing is a managed-investment source, distinct from the self-directed IBKR path. `ManagedInvestmentPipeline` owns loading one or more managed-provider sources during its run. For a JPMPI pack, it invokes `JpmpiImporter`, which obtains extracted text from `JpmpiPdfProvider` and asks one replaceable mapper to produce provider-reported UK and foreign interest, dividends, and final capital gain/loss with provider/account/tax-year provenance.
+- J.P. Morgan Personal Investing is a managed-investment source, distinct from the self-directed IBKR path. `ManagedInvestmentPipeline` owns loading one or more managed-provider sources during its run. For a JPMPI pack, it invokes `JpmpiImporter`, which obtains extracted text from the shared `PdfTextExtractor` and asks one replaceable mapper to produce provider-reported UK and foreign interest, dividends, and final capital gain/loss with provider/account/tax-year provenance.
 - `ManagedInvestmentSourceResult` is the provider-neutral result contract for one managed-provider source: stated tax year, final GBP amounts by `IncomeType`, and recoverable issues. `JpmpiImportResult` implements that contract while retaining its JPMPI-specific account and filename evidence. `ManagedInvestmentResultAssembler` accepts a list of the shared result interface and combines it into one `ManagedInvestmentPipelineResult`; it does not depend on JPMPI or another provider's concrete result class. A future provider implements the same contract. A provider/importer registry may later select an importer for a selected source type; that selection stays upstream of this assembler. The assembler does not parse PDFs, infer tax facts, or calculate CG from raw transactions. The managed path does not run raw-trade source assembly, security support resolution, ERI loading, holding-snapshot derivation, or local CG matching. `SelfDirectedInvestmentPipeline` uses `SelfDirectedInvestmentPipelineInput` and returns `SelfDirectedInvestmentPipelineResult`; `ManagedInvestmentPipeline` uses `ManagedInvestmentPipelineInput` and returns `ManagedInvestmentPipelineResult`. `TaxPipelineType.SELF_DIRECTED_INVESTMENT` selects `SelfDirectedInvestmentPipeline`; `TaxPipelineType.MANAGED_INVESTMENT` selects `ManagedInvestmentPipeline`. A run may select either or both types. There is no provider-total reconciliation between these paths: each retains its own source evidence, and duplicate-account detection is deferred to managed-source onboarding.
 
 ## JPMPI source ingestion design
@@ -24,12 +24,9 @@ flowchart TD
         direction TB
         subgraph JpmpiImporterSystem["JpmpiImporter.java (proposed)<br/>imports one JPMPI tax pack"]
             direction TB
-            subgraph PdfProvider["JpmpiPdfProvider.java (proposed)<br/>retains the PDF and extracts ordered text"]
-                direction TB
-                PdfText["PdfTextExtractor.java<br/>extracts ordered PDF text"]
-                PdfTextDocument(["PdfTextDocument.java<br/>text with page and line locations"])
-                PdfText --> PdfTextDocument
-            end
+            PdfText["PdfTextExtractor.java<br/>extracts ordered PDF text"]
+            PdfTextDocument(["PdfTextDocument.java<br/>text with page and line locations"])
+            PdfText --> PdfTextDocument
             Mapper["JpmpiMapper.java<br/>maps known JPMPI text to reported totals"]
             PdfTextDocument --> Mapper
         end
@@ -50,7 +47,6 @@ flowchart TD
     class PipelineInput,PipelineResult,PdfTextDocument,JpmpiResult,FutureProviderResult,SourceResults data
     style ManagedInvestmentPipeline fill:#111827,stroke:#6b7280,color:#ffffff
     style JpmpiImporterSystem fill:#1f2937,stroke:#94a3b8,color:#ffffff
-    style PdfProvider fill:#334155,stroke:#cbd5e1,color:#ffffff
 ```
 
 ## Self-directed IBKR extraction boundary
@@ -83,7 +79,7 @@ flowchart TD
 | Concern | Self-directed IBKR path | Managed JPMPI path |
 | --- | --- | --- |
 | Source artifact | Flex API XML statements | One annual non-ISA/pension source PDF |
-| Provider parser boundary | `IbkrImporter` plus IBKR table extractors | `JpmpiImporter` owns `JpmpiPdfProvider` and a replaceable JPMPI source mapper |
+| Provider parser boundary | `IbkrImporter` plus IBKR table extractors | `JpmpiImporter` calls the shared `PdfTextExtractor` and a replaceable JPMPI source mapper |
 | Extracted facts | Securities, raw trades, and positions | Provider-reported GBP totals by filing category, including the final capital gain/loss |
 | Calculation ownership | The application derives dividend and later CG inputs | JPMPI supplies the tax categories and final CG total; the application preserves and aggregates them |
 | Provenance | Account, source IDs, statement dates | Provider, account, tax year, and report filename |
@@ -98,7 +94,7 @@ UK and foreign income are separate filing categories, not buckets within one agg
 
 The caller gives a selected set of source PDFs to `ManagedInvestmentPipeline`; it returns one managed-investment pipeline result. The pipeline owns provider-specific importers and invokes `JpmpiImporter` for each JPMPI source. `JpmpiImportResult` implements `ManagedInvestmentSourceResult`, the shared per-source output that the pipeline passes to the assembler. Callers do not normally invoke an importer themselves.
 
-`Pdf` is the shared immutable PDF-content value: bytes plus source filename. `JpmpiPdfProvider` is the JPMPI source-access boundary. Its input is one `Pdf`; its output is a `PdfTextDocument`, which contains extracted text with page and line locations. It delegates only PDF-to-text work to the reusable `PdfTextExtractor`; it does not know JPMPI tax categories.
+`Pdf` is the shared immutable PDF-content value: bytes plus source filename. `JpmpiImporter` passes one `Pdf` to the shared `PdfTextExtractor`, which returns a `PdfTextDocument` containing extracted text with page and line locations. The importer then passes that document to `JpmpiMapper`.
 
 `JpmpiMapper` is the current deterministic mapper. It accepts `PdfTextDocument`, identifies known JPMPI sections, validates the printed totals, and directly creates `JpmpiImportResult`. It has no file I/O and does not call `PdfTextExtractor` itself. A future `JpmpiApiMapper` would accept the same extracted text and return the same result type. There is no intermediate `TabularDocument` or provider-table model. A mapper must report a local `Issue` when the expected source document shape cannot be established. OCR is deferred: a scanned PDF without usable text is unsupported by the deterministic mapper until a separately scoped API/OCR mapper is introduced.
 
