@@ -18,12 +18,10 @@ import java.util.Objects;
 public class CapitalGainIncome implements IncomeWithSource<CapitalGain> {
     private final TaxYear taxYear;
     private final List<CapitalGain> capitalGainSources;
-    private BigDecimal reportedCapitalGain;
 
     public CapitalGainIncome(TaxYear taxYear) {
         this.taxYear = Objects.requireNonNull(taxYear, "taxYear");
         this.capitalGainSources = new ArrayList<>();
-        this.reportedCapitalGain = BigDecimal.ZERO;
     }
 
     @Override
@@ -42,7 +40,7 @@ public class CapitalGainIncome implements IncomeWithSource<CapitalGain> {
 
     @Override
     public IncomeResult calculateResult() {
-        BigDecimal capitalGainAmount = reportedCapitalGain;
+        BigDecimal capitalGainAmount = BigDecimal.ZERO;
         List<IncomeArtifact> artifacts = new ArrayList<>();
         for (CapitalGain capitalGainSource : capitalGainSources) {
             CapitalGainResult result = capitalGainSource.calculateCapitalGain();
@@ -57,8 +55,4 @@ public class CapitalGainIncome implements IncomeWithSource<CapitalGain> {
         return taxYear;
     }
 
-    /** Adds an already-prepared GBP gain or loss. */
-    public void addTaxReadyAmount(BigDecimal amountGbp) {
-        reportedCapitalGain = reportedCapitalGain.add(Objects.requireNonNull(amountGbp, "amountGbp"));
-    }
 }

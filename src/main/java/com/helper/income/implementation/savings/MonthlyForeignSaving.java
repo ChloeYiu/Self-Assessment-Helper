@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Models foreign savings income that may require FX conversion into GBP.
+ * Models dated foreign savings income that may require FX conversion into GBP.
  */
-public class ForeignSaving implements Saving {
+public class MonthlyForeignSaving implements Saving {
 
     public CurrencyCode currencyCode;
     public String country;
@@ -22,7 +22,7 @@ public class ForeignSaving implements Saving {
     private final Map<TaxYearPeriod, BigDecimal> monthlyRates;
     private BigDecimal yearlyRate;
 
-    public ForeignSaving(TaxYear taxYear, CurrencyCode currencyCode) {
+    public MonthlyForeignSaving(TaxYear taxYear, CurrencyCode currencyCode) {
         this.taxYear = Objects.requireNonNull(taxYear, "taxYear");
         this.currencyCode = Objects.requireNonNull(currencyCode, "currencyCode");
         this.monthlyIncome = new EnumMap<>(TaxYearPeriod.class);

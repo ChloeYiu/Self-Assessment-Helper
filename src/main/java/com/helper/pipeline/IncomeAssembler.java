@@ -83,8 +83,11 @@ public final class IncomeAssembler {
 
     private static void addManagedInvestmentResult(IncomeAssembler assembler, TaxPipelineResult result) {
         ManagedInvestmentPipelineResult managedResult = (ManagedInvestmentPipelineResult) result;
-        managedResult.reportedAmounts().forEach((incomeType, amountGbp) ->
-                assembler.incomesByType.get(incomeType).addTaxReadyAmount(amountGbp));
+        managedResult.ukDividendSources().forEach(assembler.ukDividendIncome::addSource);
+        managedResult.foreignDividendSources().forEach(assembler.foreignDividendIncome::addSource);
+        managedResult.ukSavingSources().forEach(assembler.ukSavingIncome::addSource);
+        managedResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
+        managedResult.capitalGainSources().forEach(assembler.capitalGainIncome::addSource);
     }
 
     private static void addForeignBankResult(IncomeAssembler assembler, TaxPipelineResult result) {
@@ -94,7 +97,7 @@ public final class IncomeAssembler {
 
     private static void addUkSavingsResult(IncomeAssembler assembler, TaxPipelineResult result) {
         UkSavingsPipelineResult savingsResult = (UkSavingsPipelineResult) result;
-        assembler.ukSavingIncome.addTaxReadyAmount(savingsResult.grossInterestGbp());
+        savingsResult.ukSavingSources().forEach(assembler.ukSavingIncome::addSource);
     }
 
     @FunctionalInterface

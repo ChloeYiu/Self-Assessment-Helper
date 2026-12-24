@@ -15,16 +15,24 @@ public class LocalSaving implements Saving {
 
     public TaxYear taxYear;
     private final Map<TaxYearPeriod, BigDecimal> monthlyIncome;
+    private BigDecimal annualIncome;
 
     public LocalSaving(TaxYear taxYear) {
+        this(taxYear, BigDecimal.ZERO);
+    }
+
+    /** Creates a source from one provider-reported annual GBP total. */
+    public LocalSaving(TaxYear taxYear, BigDecimal annualIncome) {
         this.taxYear = Objects.requireNonNull(taxYear, "taxYear");
         this.monthlyIncome = new EnumMap<>(TaxYearPeriod.class);
+        this.annualIncome = Objects.requireNonNull(annualIncome, "annualIncome");
     }
 
     @Override
     public BigDecimal calculateSavingAmount() {
-        return monthlyIncome.values().stream()
+        BigDecimal monthlyTotal = monthlyIncome.values().stream()
             .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return monthlyTotal.add(annualIncome);
     }
 
     @Override
@@ -38,5 +46,10 @@ public class LocalSaving implements Saving {
             Objects.requireNonNull(amount, "amount"),
             BigDecimal::add
         );
+    }
+
+    /** Adds provider-reported annual GBP interest. */
+    public void addAnnualIncome(BigDecimal amountGbp) {
+        annualIncome = annualIncome.add(Objects.requireNonNull(amountGbp, "amountGbp"));
     }
 }

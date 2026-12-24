@@ -2,7 +2,8 @@ package com.helper.pipeline.foreignbank;
 
 import com.helper.config.TaxYear;
 import com.helper.config.CurrencyCode;
-import com.helper.income.implementation.savings.ForeignSaving;
+import com.helper.income.implementation.savings.MonthlyForeignSaving;
+import com.helper.income.implementation.savings.Saving;
 import com.helper.issue.Issue;
 import com.helper.issue.IssueSeverity;
 import com.helper.support.fx.FxRateExtractor;
@@ -40,7 +41,7 @@ public final class ForeignBankResultAssembler {
         Objects.requireNonNull(sourceResults, "sourceResults");
         Objects.requireNonNull(registry, "registry");
 
-        Map<CurrencyCode, ForeignSaving> savingsByCurrency = new EnumMap<>(CurrencyCode.class);
+        Map<CurrencyCode, MonthlyForeignSaving> savingsByCurrency = new EnumMap<>(CurrencyCode.class);
         List<Issue> issues = new ArrayList<>();
         for (ForeignBankSourceResult sourceResult : sourceResults) {
             Objects.requireNonNull(sourceResult, "sourceResult");
@@ -48,8 +49,8 @@ public final class ForeignBankResultAssembler {
             addInterestForTaxYear(taxYear, sourceResult.interestCredits(), savingsByCurrency);
         }
 
-        List<ForeignSaving> savings = new ArrayList<>();
-        for (ForeignSaving saving : savingsByCurrency.values()) {
+        List<Saving> savings = new ArrayList<>();
+        for (MonthlyForeignSaving saving : savingsByCurrency.values()) {
             if (addFxRates(saving, registry, issues)) {
                 savings.add(saving);
             }
@@ -60,19 +61,19 @@ public final class ForeignBankResultAssembler {
     private static void addInterestForTaxYear(
             TaxYear taxYear,
             List<ForeignBankInterest> interestCredits,
-            Map<CurrencyCode, ForeignSaving> savingsByCurrency
+            Map<CurrencyCode, MonthlyForeignSaving> savingsByCurrency
     ) {
         for (ForeignBankInterest interest : Objects.requireNonNull(interestCredits, "interestCredits")) {
             if (!taxYear.contains(interest.creditDate())) {
                 continue;
             }
-            ForeignSaving saving = savingsByCurrency.computeIfAbsent(
-                    interest.currencyCode(), currencyCode -> new ForeignSaving(taxYear, currencyCode));
+            MonthlyForeignSaving saving = savingsByCurrency.computeIfAbsent(
+                    interest.currencyCode(), currencyCode -> new MonthlyForeignSaving(taxYear, currencyCode));
             saving.addMonthlyIncome(taxYear.getPeriodForDate(interest.creditDate()), interest.amount());
         }
     }
 
-    private boolean addFxRates(ForeignSaving saving, Registry registry, List<Issue> issues) {
+    private boolean addFxRates(MonthlyForeignSaving saving, Registry registry, List<Issue> issues) {
         boolean hasMonthlyRate = addMonthlyFxRates(saving, registry);
         boolean hasYearlyRate = addYearlyFxRate(saving, registry);
         if (hasMonthlyRate || hasYearlyRate) {
@@ -87,7 +88,7 @@ public final class ForeignBankResultAssembler {
         return false;
     }
 
-    private boolean addMonthlyFxRates(ForeignSaving saving, Registry registry) {
+    private boolean addMonthlyFxRates(MonthlyForeignSaving saving, Registry registry) {
         try {
             saving.setMonthlyRates(fxRateExtractor.extractMonthlyRates(
                     registry.require(RegistryKeys.MONTHLY_FX_RATE_DOCUMENT), saving.currencyCode));
@@ -97,7 +98,7 @@ public final class ForeignBankResultAssembler {
         }
     }
 
-    private boolean addYearlyFxRate(ForeignSaving saving, Registry registry) {
+    private boolean addYearlyFxRate(MonthlyForeignSaving saving, Registry registry) {
         try {
             saving.setYearlyRate(fxRateExtractor.extractYearlyRate(
                     registry.require(RegistryKeys.YEARLY_FX_RATE_DOCUMENT), saving.currencyCode));

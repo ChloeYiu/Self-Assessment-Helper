@@ -11,11 +11,11 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 
-public class ForeignSavingTest {
+public class MonthlyForeignSavingTest {
 
     @Test
     public void calculateSavingAmount_prefersYearlyWhenItProducesLowerGbp() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
         income.addMonthlyIncome(TaxYearPeriod.JUNE, new BigDecimal("1000"));
@@ -38,7 +38,7 @@ public class ForeignSavingTest {
 
     @Test
     public void calculateSavingAmount_prefersMonthlyWhenItProducesLowerGbp() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
         income.addMonthlyIncome(TaxYearPeriod.JUNE, new BigDecimal("1000"));
@@ -61,7 +61,7 @@ public class ForeignSavingTest {
 
     @Test
     public void calculateSavingAmount_usesMonthlyWhenOnlyMonthlyRatesExist() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
         income.setMonthlyRates(Map.of(TaxYearPeriod.MAY, new BigDecimal("10")));
@@ -72,7 +72,7 @@ public class ForeignSavingTest {
 
     @Test
     public void calculateSavingAmount_usesYearlyWhenOnlyYearlyRateExists() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
         income.setYearlyRate(new BigDecimal("10"));
@@ -83,7 +83,7 @@ public class ForeignSavingTest {
 
     @Test(expected = IllegalStateException.class)
     public void calculateSavingAmount_throwsWhenIncomeExistsWithoutAnyRate() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
 
@@ -92,7 +92,7 @@ public class ForeignSavingTest {
 
     @Test
     public void calculateSavingAmountWithMonthlyRates_supportsThirteenTaxYearPeriods() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         Map<TaxYearPeriod, BigDecimal> monthlyRates = new EnumMap<>(TaxYearPeriod.class);
         for (TaxYearPeriod period : TaxYearPeriod.values()) {
@@ -108,12 +108,12 @@ public class ForeignSavingTest {
 
     @Test(expected = NullPointerException.class)
     public void constructor_throwsWhenCurrencyCodeIsNull() {
-        new ForeignSaving(TaxYear.of(2025), null);
+        new MonthlyForeignSaving(TaxYear.of(2025), null);
     }
 
     @Test(expected = NullPointerException.class)
     public void setMonthlyRates_throwsWhenRateIsNull() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
         Map<TaxYearPeriod, BigDecimal> monthlyRates = new EnumMap<>(TaxYearPeriod.class);
         monthlyRates.put(TaxYearPeriod.MAY, null);
 
@@ -122,7 +122,7 @@ public class ForeignSavingTest {
 
     @Test
     public void calculateSavingAmount_accumulatesIncomeForSameMonth() {
-        ForeignSaving income = new ForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
+        MonthlyForeignSaving income = new MonthlyForeignSaving(TaxYear.of(2025), CurrencyCode.HKD);
 
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("1000"));
         income.addMonthlyIncome(TaxYearPeriod.MAY, new BigDecimal("500"));

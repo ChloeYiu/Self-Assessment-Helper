@@ -9,7 +9,7 @@ The calculator has a UK savings income aggregate but no registered pipeline that
 - Add a selectable UK savings pipeline with Cahoot as its first source.
 - Read each account's gross interest from a Cahoot annual PDF and retain the account-level evidence.
 - Check the summary's tax year against the requested year and report unreadable amounts rather than treating them as zero.
-- Send the summed GBP amount to `UkSavingsIncome` through `IncomeAssembler`.
+- Send each account's annual GBP interest to `UkSavingsIncome` as a savings source through `IncomeAssembler`.
 
 ## Capabilities
 

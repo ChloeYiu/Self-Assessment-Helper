@@ -19,12 +19,10 @@ import java.util.Objects;
 abstract class DividendIncome implements IncomeWithSource<Dividend> {
     private final TaxYear taxYear;
     private final List<Dividend> dividendSources;
-    private BigDecimal reportedDividendIncome;
 
     protected DividendIncome(TaxYear taxYear) {
         this.taxYear = Objects.requireNonNull(taxYear, "taxYear");
         this.dividendSources = new ArrayList<>();
-        this.reportedDividendIncome = BigDecimal.ZERO;
     }
 
     @Override
@@ -41,7 +39,7 @@ abstract class DividendIncome implements IncomeWithSource<Dividend> {
 
     @Override
     public IncomeResult calculateResult() {
-        BigDecimal grossIncome = reportedDividendIncome;
+        BigDecimal grossIncome = BigDecimal.ZERO;
         List<IncomeArtifact> artifacts = new ArrayList<>();
 
         for (Dividend dividendSource : dividendSources) {
@@ -58,8 +56,4 @@ abstract class DividendIncome implements IncomeWithSource<Dividend> {
         return taxYear;
     }
 
-    /** Adds an already-prepared GBP dividend amount. */
-    public void addTaxReadyAmount(BigDecimal amountGbp) {
-        reportedDividendIncome = reportedDividendIncome.add(Objects.requireNonNull(amountGbp, "amountGbp"));
-    }
 }
