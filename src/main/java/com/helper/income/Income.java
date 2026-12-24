@@ -10,10 +10,10 @@ public interface Income {
     /**
      * Adds an already-final GBP amount that is ready to use for tax.
      *
-     * <p>The amount bypasses source-specific calculation because its provider has already
-     * determined the tax-ready figure.</p>
+     * <p>The amount bypasses source-specific calculation because an upstream pipeline has
+     * already prepared the GBP income figure.</p>
      */
-    void addReportedAmount(BigDecimal amountGbp);
+    void addTaxReadyAmount(BigDecimal amountGbp);
 
     /**
      * Get the income type

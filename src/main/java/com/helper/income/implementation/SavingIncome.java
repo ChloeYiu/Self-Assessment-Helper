@@ -54,8 +54,8 @@ abstract class SavingIncome implements IncomeWithSource<Saving> {
         savingSources.add(value);
     }
 
-    /** Adds an already-GBP amount reported by a provider tax pack. */
-    public void addReportedAmount(BigDecimal amountGbp) {
+    /** Adds an already-prepared GBP savings amount. */
+    public void addTaxReadyAmount(BigDecimal amountGbp) {
         reportedSavingIncome = reportedSavingIncome.add(Objects.requireNonNull(amountGbp, "amountGbp"));
     }
 }

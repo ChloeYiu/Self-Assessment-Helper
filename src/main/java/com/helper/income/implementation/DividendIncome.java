@@ -58,8 +58,8 @@ abstract class DividendIncome implements IncomeWithSource<Dividend> {
         return taxYear;
     }
 
-    /** Adds an already-GBP amount reported by a provider tax pack. */
-    public void addReportedAmount(BigDecimal amountGbp) {
+    /** Adds an already-prepared GBP dividend amount. */
+    public void addTaxReadyAmount(BigDecimal amountGbp) {
         reportedDividendIncome = reportedDividendIncome.add(Objects.requireNonNull(amountGbp, "amountGbp"));
     }
 }

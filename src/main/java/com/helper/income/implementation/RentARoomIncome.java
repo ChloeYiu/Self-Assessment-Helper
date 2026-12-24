@@ -72,9 +72,9 @@ public class RentARoomIncome implements Income {
         return taxYear;
     }
 
-    /** Adds an already-final GBP amount reported by a provider. */
+    /** Adds an already-prepared GBP rent amount. */
     @Override
-    public void addReportedAmount(BigDecimal amountGbp) {
+    public void addTaxReadyAmount(BigDecimal amountGbp) {
         reportedRentIncome = reportedRentIncome.add(Objects.requireNonNull(amountGbp, "amountGbp"));
     }
 

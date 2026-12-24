@@ -57,8 +57,8 @@ public class CapitalGainIncome implements IncomeWithSource<CapitalGain> {
         return taxYear;
     }
 
-    /** Adds an already-GBP gain or loss reported by a provider tax pack. */
-    public void addReportedAmount(BigDecimal amountGbp) {
+    /** Adds an already-prepared GBP gain or loss. */
+    public void addTaxReadyAmount(BigDecimal amountGbp) {
         reportedCapitalGain = reportedCapitalGain.add(Objects.requireNonNull(amountGbp, "amountGbp"));
     }
 }
