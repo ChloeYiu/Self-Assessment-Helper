@@ -11,10 +11,6 @@ import com.helper.income.implementation.CapitalGainIncome;
 import com.helper.income.implementation.UkDividendIncome;
 import com.helper.income.implementation.UkSavingsIncome;
 import com.helper.issue.Issue;
-import com.helper.pipeline.managedinvestment.ManagedInvestmentPipelineResult;
-import com.helper.pipeline.foreignbank.ForeignBankPipelineResult;
-import com.helper.pipeline.selfdirectedinvestment.SelfDirectedInvestmentPipelineResult;
-import com.helper.pipeline.uksavings.UkSavingsPipelineResult;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -22,19 +18,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Builds the income aggregates for one tax calculation from registered pipeline results.
- *
- * <p>Each concrete pipeline-result type has one handler in {@link #RESULT_HANDLERS}. A handler
- * adds prepared sources to the appropriate income aggregate; it does not perform source
- * calculation or import data.</p>
+ * Builds the income aggregates for one tax calculation from pipeline results.
  */
 public final class IncomeAssembler {
-    private static final Map<Class<? extends TaxPipelineResult>, ResultHandler> RESULT_HANDLERS = Map.of(
-            SelfDirectedInvestmentPipelineResult.class, IncomeAssembler::addSelfDirectedInvestmentResult,
-            ManagedInvestmentPipelineResult.class, IncomeAssembler::addManagedInvestmentResult,
-            ForeignBankPipelineResult.class, IncomeAssembler::addForeignBankResult,
-            UkSavingsPipelineResult.class, IncomeAssembler::addUkSavingsResult);
-
     private final UkDividendIncome ukDividendIncome;
     private final ForeignDividendIncome foreignDividendIncome;
     private final UkSavingsIncome ukSavingIncome;
@@ -56,15 +42,14 @@ public final class IncomeAssembler {
                 .forEach(income -> incomesByType.put(income.getIncomeType(), income));
     }
 
-    /** Adds one registered pipeline result to its matching income aggregates. */
+    /** Adds each prepared source to its matching income aggregate. */
     public void add(TaxPipelineResult result) {
         Objects.requireNonNull(result, "result");
-        ResultHandler handler = RESULT_HANDLERS.get(result.getClass());
-        if (handler == null) {
-            throw new IllegalArgumentException("no income-assembly handler is registered for "
-                    + result.getClass().getName());
-        }
-        handler.add(this, result);
+        result.ukDividendSources().forEach(ukDividendIncome::addSource);
+        result.foreignDividendSources().forEach(foreignDividendIncome::addSource);
+        result.ukSavingSources().forEach(ukSavingIncome::addSource);
+        result.foreignSavingSources().forEach(foreignSavingIncome::addSource);
+        result.capitalGainSources().forEach(capitalGainIncome::addSource);
         issues.addAll(result.issues());
     }
 
@@ -73,35 +58,5 @@ public final class IncomeAssembler {
         Map<IncomeType, IncomeResult> incomeResults = new EnumMap<>(IncomeType.class);
         incomesByType.forEach((incomeType, income) -> incomeResults.put(incomeType, income.calculateResult()));
         return new TaxCalculationResult(ukDividendIncome.getTaxYear(), incomeResults, issues);
-    }
-
-    private static void addSelfDirectedInvestmentResult(IncomeAssembler assembler, TaxPipelineResult result) {
-        SelfDirectedInvestmentPipelineResult investmentResult = (SelfDirectedInvestmentPipelineResult) result;
-        investmentResult.ukDividendSources().forEach(assembler.ukDividendIncome::addSource);
-        investmentResult.foreignDividendSources().forEach(assembler.foreignDividendIncome::addSource);
-    }
-
-    private static void addManagedInvestmentResult(IncomeAssembler assembler, TaxPipelineResult result) {
-        ManagedInvestmentPipelineResult managedResult = (ManagedInvestmentPipelineResult) result;
-        managedResult.ukDividendSources().forEach(assembler.ukDividendIncome::addSource);
-        managedResult.foreignDividendSources().forEach(assembler.foreignDividendIncome::addSource);
-        managedResult.ukSavingSources().forEach(assembler.ukSavingIncome::addSource);
-        managedResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
-        managedResult.capitalGainSources().forEach(assembler.capitalGainIncome::addSource);
-    }
-
-    private static void addForeignBankResult(IncomeAssembler assembler, TaxPipelineResult result) {
-        ForeignBankPipelineResult foreignBankResult = (ForeignBankPipelineResult) result;
-        foreignBankResult.foreignSavingSources().forEach(assembler.foreignSavingIncome::addSource);
-    }
-
-    private static void addUkSavingsResult(IncomeAssembler assembler, TaxPipelineResult result) {
-        UkSavingsPipelineResult savingsResult = (UkSavingsPipelineResult) result;
-        savingsResult.ukSavingSources().forEach(assembler.ukSavingIncome::addSource);
-    }
-
-    @FunctionalInterface
-    private interface ResultHandler {
-        void add(IncomeAssembler assembler, TaxPipelineResult result);
     }
 }

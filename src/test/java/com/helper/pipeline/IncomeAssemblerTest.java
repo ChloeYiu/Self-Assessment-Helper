@@ -41,9 +41,15 @@ public class IncomeAssemblerTest {
         assertEquals(List.of(issue), assembler.build().getIssues());
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void add_unregisteredResultTypeRejectsIt() {
-        new IncomeAssembler(TaxYear.of(2025)).add(() -> List.of());
+    @Test
+    public void add_emptyResultContributesNoIncomeOrIssues() {
+        IncomeAssembler assembler = new IncomeAssembler(TaxYear.of(2025));
+
+        assembler.add(() -> List.of());
+
+        assertEquals(BigDecimal.ZERO, assembler.build()
+                .findIncomeResult(IncomeType.UK_SAVINGS).orElseThrow().getGrossIncome());
+        assertEquals(List.of(), assembler.build().getIssues());
     }
 
     @Test

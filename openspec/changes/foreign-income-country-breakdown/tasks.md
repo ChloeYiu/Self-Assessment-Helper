@@ -17,6 +17,7 @@
   - Verification: The existing `ForeignSavingTest` was renamed for `MonthlyForeignSaving` with its test cases unchanged. `AnnualForeignSavingTest` now checks direct GBP return, aggregation with a monthly foreign source, and rejection of a null amount. The Maven suite passed after these additions. Country assignment remains untested because it is not implemented.
   - Follow-up: The managed-investment UK savings amount now uses a `LocalSaving` constructor for one provider-reported annual GBP total; the separate `ManagedTradeSaving` type and artificial account-reference key were removed. Existing account-level annual interest remains supported. This changes no country assignment.
   - Result-boundary update: `ForeignBankPipelineResult` now carries `List<Saving>` while its assembler still prepares `MonthlyForeignSaving`. The existing Maven suite and OpenSpec validation passed; no new test cases were added.
+  - Income-assembly update: `TaxPipelineResult` now supplies default empty source lists and `IncomeAssembler` routes populated lists without concrete-result handlers. This does not resolve country identity or evidence. The existing rejection test was updated, with authorization, to check that an empty result adds no income or issues. The full Maven test suite passed; no new test cases were added.
 
 ## 3. Assemble the filing view
 
