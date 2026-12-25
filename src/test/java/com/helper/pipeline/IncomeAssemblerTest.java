@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import com.helper.config.TaxYear;
 import com.helper.income.IncomeType;
+import com.helper.income.implementation.savings.LocalSaving;
 import com.helper.income.implementation.dividend.Dividend;
 import com.helper.income.implementation.dividend.model.DividendResult;
 import com.helper.issue.Issue;
@@ -40,18 +41,28 @@ public class IncomeAssemblerTest {
         assertEquals(List.of(issue), assembler.build().getIssues());
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void add_unregisteredResultTypeRejectsIt() {
-        new IncomeAssembler(TaxYear.of(2025)).add(() -> List.of());
+    @Test
+    public void add_emptyResultContributesNoIncomeOrIssues() {
+        IncomeAssembler assembler = new IncomeAssembler(TaxYear.of(2025));
+
+        assembler.add(() -> List.of());
+
+        assertEquals(BigDecimal.ZERO, assembler.build()
+                .findIncomeResult(IncomeType.UK_SAVINGS).orElseThrow().getGrossIncome());
+        assertEquals(List.of(), assembler.build().getIssues());
     }
 
     @Test
     public void add_ukSavingsResultAddsReportedGbpAmount() {
-        IncomeAssembler assembler = new IncomeAssembler(TaxYear.of(2025));
+        TaxYear taxYear = TaxYear.of(2025);
+        IncomeAssembler assembler = new IncomeAssembler(taxYear);
+        LocalSaving saving = new LocalSaving(taxYear);
+        saving.addAnnualIncome(new BigDecimal("12.34"));
 
         assembler.add(new UkSavingsPipelineResult(
                 new BigDecimal("12.34"),
                 List.of(new UkSavingsAccountInterest("123456-12345678", new BigDecimal("12.34"))),
+                List.of(saving),
                 List.of()));
 
         assertEquals(new BigDecimal("12.34"), assembler.build()

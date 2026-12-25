@@ -56,6 +56,7 @@ public final class UkSavingsPipeline implements TaxPipeline {
         UkSavingsPipelineResult assembled = resultAssembler.assemble(request.taxYear(), sourceResults);
         issues.addAll(assembled.issues());
         return new UkSavingsPipelineResult(
-                assembled.grossInterestGbp(), assembled.accountInterest(), List.copyOf(issues));
+                assembled.grossInterestGbp(), assembled.accountInterest(),
+                assembled.ukSavingSources(), List.copyOf(issues));
     }
 }

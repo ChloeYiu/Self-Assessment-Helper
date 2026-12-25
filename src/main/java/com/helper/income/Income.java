@@ -1,20 +1,11 @@
 package com.helper.income;
 
 import com.helper.config.TaxYear;
-import java.math.BigDecimal;
 
 /**
  * Base interface for all income sources
  */
 public interface Income {
-    /**
-     * Adds an already-final GBP amount that is ready to use for tax.
-     *
-     * <p>The amount bypasses source-specific calculation because its provider has already
-     * determined the tax-ready figure.</p>
-     */
-    void addReportedAmount(BigDecimal amountGbp);
-
     /**
      * Get the income type
      */

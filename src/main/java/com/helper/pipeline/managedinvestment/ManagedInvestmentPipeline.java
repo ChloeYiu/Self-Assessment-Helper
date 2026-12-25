@@ -76,7 +76,13 @@ public final class ManagedInvestmentPipeline implements TaxPipeline {
         ManagedInvestmentPipelineResult assembledResult = resultAssembler.assemble(
                 calculationRequest.taxYear(), sourceResults);
         issues.addAll(assembledResult.issues());
-        return new ManagedInvestmentPipelineResult(assembledResult.reportedAmounts(), issues);
+        return new ManagedInvestmentPipelineResult(
+                assembledResult.ukDividendSources(),
+                assembledResult.foreignDividendSources(),
+                assembledResult.ukSavingSources(),
+                assembledResult.foreignSavingSources(),
+                assembledResult.capitalGainSources(),
+                issues);
     }
 
     private static Issue unregisteredSourceIssue(ManagedInvestmentSourceType source) {

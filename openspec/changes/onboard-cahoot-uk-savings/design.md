@@ -2,7 +2,7 @@
 
 ## Context
 
-`UK_SAVINGS` and `UkSavingsIncome` exist, but the default pipeline catalog has no UK savings definition. `SavingIncome.addReportedAmount` accepts a provider-reported GBP total. Cahoot's supplied 2025/26 annual summary has two account rows, each with explicit £0.00 gross interest and `NIL` tax deducted. It provides a tax-year period but no individual interest payment dates. Its balance and rate columns are distinct from interest paid.
+`UK_SAVINGS` and `UkSavingsIncome` are registered in the pipeline catalog. Cahoot's supplied 2025/26 annual summary has two account rows, each with explicit £0.00 gross interest and `NIL` tax deducted. It provides a tax-year period but no individual interest payment dates. Its balance and rate columns are distinct from interest paid. `UkSavingsResultAssembler` prepares a `LocalSaving` source for each accepted account row. The source holds its annual GBP amount; the account reference remains in the separate account-interest records carried by `UkSavingsPipelineResult`.
 
 ## Goals / Non-Goals
 
@@ -14,11 +14,11 @@
 
 ### D001 — Use annual reported amounts
 
-The Cahoot reader extracts each account's gross-interest cell, the summary's tax-year dates, and a stable account reference. The UK savings result assembler sums the GBP amounts once per selected summary and keeps the account-level records available for reporting. The account rows form a list in `CahootSourceResult`; no separate tabular-table model is needed for this annual summary. It does not create `LocalSaving` monthly entries because the PDF does not state payment dates.
+The Cahoot reader extracts each account's gross-interest cell, the summary's tax-year dates, and a stable account reference. The UK savings result assembler sums the GBP amounts once per selected summary, retains account-level records for reporting, and creates one `LocalSaving` source per accepted account. The account rows form a list in `CahootSourceResult`; no separate tabular-table model is needed for this annual summary. Each saving source adds the annual GBP amount to a scalar `annualIncome`; it does not invent a monthly payment date. Account references stay in the pipeline's account-level records.
 
 ### D002 — Keep source selection in the UK savings pipeline
 
-The top-level `UkSavingsPipeline` uses a Cahoot source factory and a `UkSavingsResultAssembler`, matching the existing provider-source pattern. `TaxPipelineCatalog` registers `UK_SAVINGS`; `IncomeAssembler` routes its result to `UkSavingsIncome.addReportedAmount`. A caller selects the Cahoot PDF through the calculation request. The local `TaxCalculatorFlow` owns the sample paths and constructs that request; it selects the supplied Cahoot PDF only for 2025/26. Other callers provide a summary for the requested year.
+The top-level `UkSavingsPipeline` uses a Cahoot source factory and a `UkSavingsResultAssembler`, matching the existing provider-source pattern. `TaxPipelineCatalog` registers `UK_SAVINGS`; `UkSavingsPipelineResult` carries prepared sources as `List<Saving>`, and `IncomeAssembler` passes each one to `UkSavingsIncome.addSource`. The assembler currently creates `LocalSaving`. A caller selects the Cahoot PDF through the calculation request. The local `TaxCalculatorFlow` owns the sample paths and constructs that request; it selects the supplied Cahoot PDF only for 2025/26. Other callers provide a summary for the requested year.
 
 The UK savings pipeline uses the reported GBP interest directly. `TaxCalculator` still initializes its shared FX documents for every calculation run; changing that resource policy is outside this Cahoot source integration.
 
@@ -40,14 +40,15 @@ flowchart TD
             end
         end
         Facts(["CahootSourceResult.java — tax year, account interest, issues"])
-        Assembler["UkSavingsResultAssembler.java (proposed) — validates and sums"]
+        Assembler["UkSavingsResultAssembler.java — validates and prepares savings sources"]
         Factory --> PdfText
         Mapper --> Facts --> Assembler
     end
-    Result(["UkSavingsPipelineResult.java (proposed) — GBP total, account evidence, issues"])
-    Income["IncomeAssembler.java — adds reported amount to UK savings"]
+    Result(["UkSavingsPipelineResult.java — GBP total, account evidence, LocalSaving sources, issues"])
+    Income["IncomeAssembler.java — adds prepared savings sources"]
+    Aggregate["UkSavingsIncome.java — adds each source"]
     Input --> Factory
-    Assembler --> Result --> Income
+    Assembler --> Result --> Income --> Aggregate
 ```
 
 ### D003 — Distinguish explicit zero from missing data

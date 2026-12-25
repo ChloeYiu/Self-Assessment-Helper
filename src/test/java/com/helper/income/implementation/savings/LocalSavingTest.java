@@ -38,6 +38,15 @@ public class LocalSavingTest {
         assertBigDecimalEquals("23.00", income.calculateSavingAmount());
     }
 
+    @Test
+    public void calculateSavingAmount_accumulatesAnnualIncome() {
+        LocalSaving income = new LocalSaving(TaxYear.of(2025), new BigDecimal("4.50"));
+
+        income.addAnnualIncome(new BigDecimal("2.25"));
+
+        assertBigDecimalEquals("6.75", income.calculateSavingAmount());
+    }
+
     @Test(expected = NullPointerException.class)
     public void addMonthlyIncome_throwsWhenAmountIsNull() {
         LocalSaving income = new LocalSaving(TaxYear.of(2025));
